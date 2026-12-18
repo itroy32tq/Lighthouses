@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Lighthouses.Components.Tests/Lighthouses.Components.Tests.csproj" />
+  <Project Path="Lighthouses.Components/Lighthouses.Components.csproj" />
+</Solution>

@@ -54,3 +54,9 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Plain .NET build of the core (dotnet test without Unity)
+!/dotnet/**/*.csproj
+!/dotnet/*.slnx
+/dotnet/**/[Bb]in/
+/dotnet/**/[Oo]bj/

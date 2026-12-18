@@ -1,0 +1,8 @@
+{
+  "name": "com.lighthouses.core",
+  "version": "0.1.0",
+  "displayName": "Lighthouses Core",
+  "description": "Rules engine of the Lighthouses card game. Plain C# on top of the Arch ECS, no UnityEngine references.",
+  "unity": "6000.3",
+  "license": "MIT"
+}
