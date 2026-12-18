@@ -11,7 +11,7 @@ namespace Lighthouses.Components.Tests
         [Test]
         public void Query_SumsPointsOfAllKeepers()
         {
-            World world = World.Create();
+            var world = World.Create();
             try
             {
                 world.Create(new Keeper { Points = 2 });

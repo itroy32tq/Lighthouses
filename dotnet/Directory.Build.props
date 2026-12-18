@@ -6,6 +6,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Run the code-style rules from .editorconfig during the build, not only in the IDE. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <CorePackageRoot>$(MSBuildThisFileDirectory)..\Packages\com.lighthouses.core\</CorePackageRoot>
   </PropertyGroup>
 </Project>
