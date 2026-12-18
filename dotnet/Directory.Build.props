@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- Unity 6.3 compiles C# 9: keep the same limit here so code that builds in CI also builds in the editor. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Run the code-style rules from .editorconfig during the build, not only in the IDE. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <CorePackageRoot>$(MSBuildThisFileDirectory)..\Packages\com.lighthouses.core\</CorePackageRoot>
+  </PropertyGroup>
+</Project>

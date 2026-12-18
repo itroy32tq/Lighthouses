@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Lighthouses.Components.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CorePackageRoot)Tests\Lighthouses.Components.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lighthouses.Components\Lighthouses.Components.csproj" />
+    <!-- The DLLs committed for Unity are the single source of truth for the Arch version. -->
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\*.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- NUnit 3: Unity Test Framework ships NUnit 3, so NUnit 4-only APIs must not be used. -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
+
+</Project>
