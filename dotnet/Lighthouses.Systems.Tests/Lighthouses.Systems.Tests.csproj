@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Lighthouses.Systems.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CorePackageRoot)Tests\Lighthouses.Systems.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lighthouses.Model\Lighthouses.Model.csproj" />
+    <ProjectReference Include="..\Lighthouses.Systems\Lighthouses.Systems.csproj" />
+    <ProjectReference Include="..\Lighthouses.Testing\Lighthouses.Testing.csproj" />
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\*.dll" />
+  </ItemGroup>
+
+</Project>

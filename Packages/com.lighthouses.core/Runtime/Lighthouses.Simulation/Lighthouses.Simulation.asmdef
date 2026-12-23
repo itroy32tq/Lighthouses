@@ -1,0 +1,19 @@
+{
+    "name": "Lighthouses.Simulation",
+    "rootNamespace": "Lighthouses.Simulation",
+    "references": [
+        "Lighthouses.Model",
+        "Lighthouses.Systems"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Arch.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

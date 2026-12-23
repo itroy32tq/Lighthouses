@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Same API surface as Unity's .NET Standard 2.1 profile. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Lighthouses.Systems</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CorePackageRoot)Runtime\Lighthouses.Systems\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lighthouses.Model\Lighthouses.Model.csproj" />
+    <!-- The DLLs committed for Unity are the single source of truth for the Arch version. -->
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\*.dll" />
+  </ItemGroup>
+
+</Project>

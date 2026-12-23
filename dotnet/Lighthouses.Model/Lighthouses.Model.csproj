@@ -3,11 +3,11 @@
   <PropertyGroup>
     <!-- Same API surface as Unity's .NET Standard 2.1 profile. -->
     <TargetFramework>netstandard2.1</TargetFramework>
-    <RootNamespace>Lighthouses.Components</RootNamespace>
+    <RootNamespace>Lighthouses.Model</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="$(CorePackageRoot)Runtime\Lighthouses.Components\**\*.cs" />
+    <Compile Include="$(CorePackageRoot)Runtime\Lighthouses.Model\**\*.cs" />
   </ItemGroup>
 
 </Project>

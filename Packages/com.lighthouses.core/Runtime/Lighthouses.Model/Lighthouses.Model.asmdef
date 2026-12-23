@@ -1,6 +1,6 @@
 {
-    "name": "Lighthouses.Components",
-    "rootNamespace": "Lighthouses.Components",
+    "name": "Lighthouses.Model",
+    "rootNamespace": "Lighthouses.Model",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],

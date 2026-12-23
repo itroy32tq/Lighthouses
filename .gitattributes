@@ -12,6 +12,9 @@
 *.inputactions text eol=lf
 *.asmdef text eol=lf
 
+# Shell scripts run on Linux in CI
+*.sh text eol=lf
+
 # Precompiled assemblies
 *.dll binary
 
