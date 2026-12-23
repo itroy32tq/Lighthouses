@@ -1,6 +1,6 @@
 # 0002. Компоненты и зоны
 
-- **Статус:** принято; дополнено в [0003](0003-moves-phases-reactions.md); сборка переименована в [0004](0004-systems-and-pipeline.md)
+- **Статус:** принято; дополнено в [0003](0003-moves-phases-reactions.md); сборка переименована в [0004](0004-systems-and-pipeline.md); уточнено в [0007](0007-player-view-and-snapshot.md)
 - **Дата:** 2026-12-18
 - **Тикет:** #3
 - **Опирается на:** [0001](0001-glossary-and-entities.md)
