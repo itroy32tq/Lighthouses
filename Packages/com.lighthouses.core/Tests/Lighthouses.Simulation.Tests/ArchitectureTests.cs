@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Arch.Core;
 using NUnit.Framework;
+using Schedulers;
 
 namespace Lighthouses.Simulation.Tests
 {
@@ -17,18 +18,30 @@ namespace Lighthouses.Simulation.Tests
         private const string SimulationAssembly = "Lighthouses.Simulation";
         private const string ReplayAssembly = "Lighthouses.Replay";
 
-        private const BindingFlags VisibleMembers =
+        private const BindingFlags DeclaredMembers =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        private static readonly string _archAssemblyName = typeof(World).Assembly.GetName().Name!;
+        /// <summary>
+        /// Every assembly in Plugins/Arch: Arch and the libraries shipped with it (see CREDITS.md).
+        /// </summary>
+        private static readonly HashSet<string> _ecsAssemblies = new HashSet<string>
+        {
+            "Arch",
+            "Arch.LowLevel",
+            "Schedulers",
+            "Collections.Pooled",
+            "CommunityToolkit.HighPerformance",
+            "Microsoft.Extensions.ObjectPool",
+            "System.Runtime.CompilerServices.Unsafe",
+        };
 
         [TestCase(ModelAssembly)]
         [TestCase(ReplayAssembly)]
-        public void Assembly_DoesNotReferenceArch(string assemblyName)
+        public void Assembly_DoesNotReferenceEcsAssemblies(string assemblyName)
         {
             IEnumerable<string?> references = Assembly.Load(assemblyName).GetReferencedAssemblies().Select(reference => reference.Name);
 
-            Assert.That(references, Has.None.EqualTo(_archAssemblyName));
+            Assert.That(references.Where(name => name != null && _ecsAssemblies.Contains(name)), Is.Empty);
         }
 
         [Test]
@@ -41,34 +54,57 @@ namespace Lighthouses.Simulation.Tests
 
         [TestCase(SimulationAssembly)]
         [TestCase(SystemsAssembly)]
-        public void PublicApi_DoesNotExposeArchTypes(string assemblyName)
+        public void PublicApi_DoesNotExposeEcsTypes(string assemblyName)
         {
             var violations = new List<string>();
-            foreach (Type type in Assembly.Load(assemblyName).GetExportedTypes())
+            foreach (Type type in Assembly.Load(assemblyName).GetTypes().Where(type => type.IsPublic))
             {
-                CollectViolations(type, type.FullName!, violations);
+                CollectViolations(type, violations);
             }
 
             Assert.That(violations, Is.Empty);
         }
 
-        private static void CollectViolations(Type type, string owner, List<string> violations)
+        [TestCase(typeof(Bait.ReturnsScheduler), "ArchitectureTests+Bait+ReturnsScheduler.Create result: Schedulers.JobScheduler")]
+        [TestCase(typeof(Bait.ConstrainedMethod), "ArchitectureTests+Bait+ConstrainedMethod.Each generic constraint: Arch.Core.World")]
+        [TestCase(typeof(Bait.WithProtectedNested), "ArchitectureTests+Bait+WithProtectedNested+Hook.World: Arch.Core.World")]
+        [TestCase(typeof(Bait.ConstrainedType<>), "ArchitectureTests+Bait+ConstrainedType`1 generic constraint: Arch.Core.World")]
+        [TestCase(typeof(Bait.WorldList), "ArchitectureTests+Bait+WorldList base type: Arch.Core.World")]
+        public void CollectViolations_FindsEcsTypeInSignature(Type bait, string expected)
         {
+            var violations = new List<string>();
+
+            CollectViolations(bait, violations);
+
+            Assert.That(violations, Has.Member(expected));
+        }
+
+        [Test]
+        public void CollectViolations_IgnoresPrivateMembers()
+        {
+            var violations = new List<string>();
+
+            CollectViolations(typeof(Bait.HidesWorld), violations);
+
+            Assert.That(violations, Is.Empty);
+        }
+
+        private static void CollectViolations(Type type, List<string> violations)
+        {
+            string owner = type.FullName!.Substring(type.Namespace!.Length + 1);
+
             Check(type.BaseType, owner + " base type", violations);
             foreach (Type contract in type.GetInterfaces())
             {
                 Check(contract, owner + " interface", violations);
             }
 
-            foreach (Type argument in type.IsGenericTypeDefinition ? type.GetGenericArguments() : Type.EmptyTypes)
+            if (type.IsGenericTypeDefinition)
             {
-                foreach (Type constraint in argument.GetGenericParameterConstraints())
-                {
-                    Check(constraint, owner + " generic constraint", violations);
-                }
+                CheckConstraints(type.GetGenericArguments(), owner, violations);
             }
 
-            foreach (MemberInfo member in type.GetMembers(VisibleMembers).Where(IsVisibleOutside))
+            foreach (MemberInfo member in type.GetMembers(DeclaredMembers).Where(IsVisibleOutside))
             {
                 string where = owner + "." + member.Name;
                 switch (member)
@@ -93,6 +129,14 @@ namespace Lighthouses.Simulation.Tests
                             Check(parameter.ParameterType, where + " parameter " + parameter.Name, violations);
                         }
 
+                        if (method.IsGenericMethodDefinition)
+                        {
+                            CheckConstraints(method.GetGenericArguments(), where, violations);
+                        }
+
+                        break;
+                    case Type nested:
+                        CollectViolations(nested, violations);
                         break;
                 }
             }
@@ -110,15 +154,28 @@ namespace Lighthouses.Simulation.Tests
                     return property.GetAccessors(true).Any(IsVisibleOutside);
                 case EventInfo @event:
                     return @event.AddMethod != null && IsVisibleOutside(@event.AddMethod);
+                case Type nested:
+                    // Protected nested types are visible to subclasses in other assemblies.
+                    return nested.IsNestedPublic || nested.IsNestedFamily || nested.IsNestedFamORAssem;
                 default:
-                    // Nested types are checked on their own: GetExportedTypes lists the visible ones.
                     return false;
+            }
+        }
+
+        private static void CheckConstraints(Type[] genericArguments, string where, List<string> violations)
+        {
+            foreach (Type argument in genericArguments)
+            {
+                foreach (Type constraint in argument.GetGenericParameterConstraints())
+                {
+                    Check(constraint, where + " generic constraint", violations);
+                }
             }
         }
 
         private static void Check(Type? type, string where, List<string> violations)
         {
-            if (type == null)
+            if (type == null || type.IsGenericParameter)
             {
                 return;
             }
@@ -129,7 +186,7 @@ namespace Lighthouses.Simulation.Tests
                 return;
             }
 
-            if (type.Assembly.GetName().Name == _archAssemblyName)
+            if (_ecsAssemblies.Contains(type.Assembly.GetName().Name!))
             {
                 violations.Add(where + ": " + type.FullName);
             }
@@ -139,6 +196,54 @@ namespace Lighthouses.Simulation.Tests
                 foreach (Type argument in type.GetGenericArguments())
                 {
                     Check(argument, where, violations);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Types that break the rule on purpose: they prove that the check sees each kind of leak.
+        /// </summary>
+        private static class Bait
+        {
+            public class ReturnsScheduler
+            {
+                public JobScheduler? Create() => null;
+            }
+
+            public class ConstrainedMethod
+            {
+                public void Each<T>()
+                    where T : World
+                {
+                }
+            }
+
+            public class WithProtectedNested
+            {
+                protected class Hook
+                {
+                    public World? World = null;
+                }
+            }
+
+            public class ConstrainedType<T>
+                where T : World
+            {
+            }
+
+            public class WorldList : List<World>
+            {
+            }
+
+            public class HidesWorld
+            {
+                private readonly World? _world = null;
+
+                public bool HasWorld => _world != null && new Hidden().World != null;
+
+                private class Hidden
+                {
+                    public World? World = null;
                 }
             }
         }

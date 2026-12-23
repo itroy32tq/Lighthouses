@@ -18,7 +18,8 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "Arch.dll"
+        "Arch.dll",
+        "Schedulers.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

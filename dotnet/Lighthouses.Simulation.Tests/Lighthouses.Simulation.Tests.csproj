@@ -14,7 +14,9 @@
     <ProjectReference Include="..\Lighthouses.Simulation\Lighthouses.Simulation.csproj" />
     <ProjectReference Include="..\Lighthouses.Replay\Lighthouses.Replay.csproj" />
     <ProjectReference Include="..\Lighthouses.Testing\Lighthouses.Testing.csproj" />
-    <Reference Include="$(CorePackageRoot)Plugins\Arch\*.dll" />
+    <!-- Only what the asmdef lists in precompiledReferences, as in Unity. -->
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\Arch.dll" />
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\Schedulers.dll" />
   </ItemGroup>
 
 </Project>

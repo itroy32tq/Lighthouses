@@ -6,12 +6,22 @@ set -euo pipefail
 root="${1:-Packages/com.lighthouses.core}"
 cd "$(git rev-parse --show-toplevel)"
 
-files="$(git ls-files -- "$root")"
+# quotePath=false keeps non-ASCII paths as they are instead of quoted octal escapes.
+files="$(git -c core.quotePath=false ls-files -- "$root")"
+if [ -z "$files" ]; then
+    echo "no tracked files under $root"
+    exit 1
+fi
+
+# Unity does not import hidden paths (a segment that starts with "." or ends with "~", such as
+# Documentation~ or .gitkeep), so it writes no .meta for them.
+hidden='(^|/)\.[^/]*(/|$)|~(/|$)'
+visible="$(grep -Ev "$hidden" <<<"$files" || true)"
 status=0
 
 # Every asset (a file that is not itself a .meta, and every folder below the root) needs its .meta.
-assets="$( { grep -v '\.meta$' <<<"$files" || true; } ; \
-           sed -n 's#/[^/]*$##p' <<<"$files" | sort -u | grep -v "^$root\$" | grep "^$root/" || true)"
+assets="$( { grep -v '\.meta$' <<<"$visible" || true; } ; \
+           sed -n 's#/[^/]*$##p' <<<"$visible" | sort -u | grep -v "^$root\$" | grep "^$root/" || true)"
 while IFS= read -r asset; do
     [ -z "$asset" ] && continue
     if ! grep -qxF "$asset.meta" <<<"$files"; then
@@ -24,7 +34,8 @@ done <<<"$(sort -u <<<"$assets")"
 while IFS= read -r meta; do
     [ -z "$meta" ] && continue
     asset="${meta%.meta}"
-    if ! grep -qxF "$asset" <<<"$files" && ! grep -q "^$asset/" <<<"$files"; then
+    # Literal prefix match: the path may contain regex characters.
+    if ! grep -qxF "$asset" <<<"$files" && ! awk -v p="$asset/" 'index($0, p) == 1 { found = 1; exit } END { exit !found }' <<<"$files"; then
         echo "orphan .meta: $meta"
         status=1
     fi
