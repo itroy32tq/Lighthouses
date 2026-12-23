@@ -1,6 +1,6 @@
 # 0005. Фасад Simulation и класс Match
 
-- **Статус:** принято; уточнено в [0006](0006-events-and-match-log.md)
+- **Статус:** принято; уточнено в [0006](0006-events-and-match-log.md) и [0007](0007-player-view-and-snapshot.md)
 - **Дата:** 2026-12-18
 - **Тикет:** #6
 - **Опирается на:** [0001](0001-glossary-and-entities.md), [0002](0002-components-and-zones.md), [0003](0003-moves-phases-reactions.md), [0004](0004-systems-and-pipeline.md)
@@ -40,8 +40,8 @@ public sealed class Match : IDisposable
     public IReadOnlyList<MatchEvent> SetupEvents { get; }
 
     public int Score(Seat seat);
-    public PlayerView GetView(Seat seat);        // состав — тикет #8
-    public MatchSnapshot ExportSnapshot();       // состав — тикет #8
+    public PlayerView GetView(Viewer viewer);    // зритель и состав — ADR 0007
+    public MatchSnapshot ExportSnapshot();       // состав — ADR 0007
 
     public void Dispose();
 }
