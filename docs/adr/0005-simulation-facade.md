@@ -34,6 +34,7 @@ public sealed class Match : IDisposable
 
     public IReadOnlyList<Move> LegalMoves { get; }
     public bool IsLegal(Seat seat, Move move);
+    public int LegalIndexOf(Seat seat, Move move);   // добавлено в ADR 0006
     public IReadOnlyList<MatchEvent> Apply(Seat seat, Move move);
     public IReadOnlyList<MatchEvent> ApplyAt(Seat seat, int legalMoveIndex);
     public IReadOnlyList<MatchEvent> SetupEvents { get; }
