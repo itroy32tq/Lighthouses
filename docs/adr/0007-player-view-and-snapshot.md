@@ -1,6 +1,6 @@
 # 0007. Вид глазами игрока и снимок состояния
 
-- **Статус:** принято
+- **Статус:** принято; уточнено в [0008](0008-testing-strategy.md)
 - **Дата:** 2026-12-23
 - **Тикет:** #8
 - **Опирается на:** [0001](0001-glossary-and-entities.md), [0002](0002-components-and-zones.md), [0003](0003-moves-phases-reactions.md), [0004](0004-systems-and-pipeline.md), [0005](0005-simulation-facade.md), [0006](0006-events-and-match-log.md)
