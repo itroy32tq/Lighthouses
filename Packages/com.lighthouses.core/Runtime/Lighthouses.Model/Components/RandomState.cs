@@ -46,8 +46,17 @@ namespace Lighthouses.Model.Components
         }
 
         /// <summary>The next 64 random bits (xoshiro256** 1.0).</summary>
+        /// <exception cref="InvalidOperationException">
+        /// The state is all zero, as in <c>default</c>: the generator would return 0 forever, and
+        /// <see cref="NextInt"/> would never leave its rejection loop.
+        /// </exception>
         public ulong NextUInt64()
         {
+            if ((S0 | S1 | S2 | S3) == 0)
+            {
+                throw new InvalidOperationException("The random state is all zero: initialize it with RandomState.FromSeed.");
+            }
+
             ulong result = RotateLeft(S1 * 5, 7) * 9;
             ulong t = S1 << 17;
 
@@ -65,6 +74,7 @@ namespace Lighthouses.Model.Components
         /// A uniform number in <c>[0, bound)</c>: Lemire's multiply-and-shift with rejection, without modulo bias.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="bound"/> is not positive.</exception>
+        /// <exception cref="InvalidOperationException">The state is all zero.</exception>
         public int NextInt(int bound)
         {
             if (bound <= 0)

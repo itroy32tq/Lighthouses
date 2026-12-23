@@ -125,6 +125,32 @@ namespace Lighthouses.Model.Tests
             Assert.That(last.S3, Is.EqualTo(0UL));
         }
 
+        private static readonly RandomState[] _zeroStates = { default, new RandomState(0, 0, 0, 0) };
+
+        [TestCaseSource(nameof(_zeroStates))]
+        public void ZeroState_NextUInt64_Throws(RandomState random)
+        {
+            Assert.Throws<InvalidOperationException>(() => random.NextUInt64());
+        }
+
+        // 3 would loop forever in the rejection step, 4 would return 0 forever: both must fail instead.
+        [TestCase(3)]
+        [TestCase(4)]
+        public void ZeroState_NextInt_Throws(int bound)
+        {
+            RandomState random = default;
+
+            Assert.Throws<InvalidOperationException>(() => random.NextInt(bound));
+        }
+
+        [Test]
+        public void ZeroState_Shuffle_Throws()
+        {
+            RandomState random = default;
+
+            Assert.Throws<InvalidOperationException>(() => random.Shuffle(new[] { 1, 2, 3 }));
+        }
+
         [TestCase(0)]
         [TestCase(-1)]
         [TestCase(int.MinValue)]
