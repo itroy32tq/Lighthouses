@@ -1,0 +1,17 @@
+{
+    "name": "Lighthouses.Replay",
+    "rootNamespace": "Lighthouses.Replay",
+    "references": [
+        "Lighthouses.Model",
+        "Lighthouses.Simulation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

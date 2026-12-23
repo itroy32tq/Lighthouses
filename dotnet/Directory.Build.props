@@ -2,7 +2,8 @@
   <PropertyGroup>
     <!-- Unity 6.3 compiles C# 9: keep the same limit here so code that builds in CI also builds in the editor. -->
     <LangVersion>9.0</LangVersion>
-    <Nullable>disable</Nullable>
+    <!-- Unity gets the same setting from csc.rsp next to each asmdef (ADR 0008). -->
+    <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -10,4 +11,21 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <CorePackageRoot>$(MSBuildThisFileDirectory)..\Packages\com.lighthouses.core\</CorePackageRoot>
   </PropertyGroup>
+
+  <!-- Shared settings of the test projects: every project whose name ends with .Tests. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <!--
+      Unity Test Framework ships a custom NUnit based on 3.5. NUnit 3.5.0 itself does not load under
+      NUnit3TestAdapter on net10.0, so 3.6.1 is the closest version that runs. Use only the NUnit 3.5 API:
+      anything newer (Assert.Multiple, for example) passes here and breaks the Unity build (ADR 0008).
+    -->
+    <PackageReference Include="NUnit" Version="3.6.1" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
 </Project>

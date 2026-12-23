@@ -1,0 +1,20 @@
+{
+    "name": "Lighthouses.Testing",
+    "rootNamespace": "Lighthouses.Testing",
+    "references": [
+        "Lighthouses.Model"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

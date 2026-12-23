@@ -1,0 +1,18 @@
+{
+    "name": "Lighthouses.Systems",
+    "rootNamespace": "Lighthouses.Systems",
+    "references": [
+        "Lighthouses.Model"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Arch.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

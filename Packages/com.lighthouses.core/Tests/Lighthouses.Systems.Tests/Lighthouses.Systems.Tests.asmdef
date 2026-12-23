@@ -1,0 +1,27 @@
+{
+    "name": "Lighthouses.Systems.Tests",
+    "rootNamespace": "Lighthouses.Systems.Tests",
+    "references": [
+        "Lighthouses.Model",
+        "Lighthouses.Systems",
+        "Lighthouses.Testing",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Arch.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

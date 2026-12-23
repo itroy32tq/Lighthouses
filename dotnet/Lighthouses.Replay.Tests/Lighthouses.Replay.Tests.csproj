@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Lighthouses.Replay.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CorePackageRoot)Tests\Lighthouses.Replay.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lighthouses.Model\Lighthouses.Model.csproj" />
+    <ProjectReference Include="..\Lighthouses.Simulation\Lighthouses.Simulation.csproj" />
+    <ProjectReference Include="..\Lighthouses.Replay\Lighthouses.Replay.csproj" />
+    <ProjectReference Include="..\Lighthouses.Testing\Lighthouses.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

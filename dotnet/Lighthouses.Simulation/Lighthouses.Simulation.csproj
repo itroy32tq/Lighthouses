@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Same API surface as Unity's .NET Standard 2.1 profile. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Lighthouses.Simulation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(CorePackageRoot)Runtime\Lighthouses.Simulation\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lighthouses.Model\Lighthouses.Model.csproj" />
+    <ProjectReference Include="..\Lighthouses.Systems\Lighthouses.Systems.csproj" />
+    <!--
+      Only what the asmdef lists in precompiledReferences: the other DLLs in Plugins/Arch are found as
+      dependencies of Arch.dll and copied to the output, but the compiler does not see them, as in Unity.
+    -->
+    <Reference Include="$(CorePackageRoot)Plugins\Arch\Arch.dll" />
+  </ItemGroup>
+
+</Project>

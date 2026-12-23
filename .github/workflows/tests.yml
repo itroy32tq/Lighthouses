@@ -13,6 +13,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  meta-files:
+    name: .meta files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Unity needs a .meta next to every file and folder of the package; code written on the dotnet side misses them.
+      - name: Check .meta files
+        run: bash tools/check-meta.sh
+
   dotnet-test:
     name: dotnet test
     runs-on: ubuntu-latest

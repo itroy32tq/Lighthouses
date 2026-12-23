@@ -1,8 +1,9 @@
 {
-    "name": "Lighthouses.Components.Tests",
-    "rootNamespace": "Lighthouses.Components.Tests",
+    "name": "Lighthouses.Model.Tests",
+    "rootNamespace": "Lighthouses.Model.Tests",
     "references": [
-        "Lighthouses.Components",
+        "Lighthouses.Model",
+        "Lighthouses.Testing",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -13,8 +14,7 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll",
-        "Arch.dll"
+        "nunit.framework.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

@@ -1,4 +1,11 @@
 <Solution>
-  <Project Path="Lighthouses.Components.Tests/Lighthouses.Components.Tests.csproj" />
-  <Project Path="Lighthouses.Components/Lighthouses.Components.csproj" />
+  <Project Path="Lighthouses.Model/Lighthouses.Model.csproj" />
+  <Project Path="Lighthouses.Model.Tests/Lighthouses.Model.Tests.csproj" />
+  <Project Path="Lighthouses.Replay/Lighthouses.Replay.csproj" />
+  <Project Path="Lighthouses.Replay.Tests/Lighthouses.Replay.Tests.csproj" />
+  <Project Path="Lighthouses.Simulation/Lighthouses.Simulation.csproj" />
+  <Project Path="Lighthouses.Simulation.Tests/Lighthouses.Simulation.Tests.csproj" />
+  <Project Path="Lighthouses.Systems/Lighthouses.Systems.csproj" />
+  <Project Path="Lighthouses.Systems.Tests/Lighthouses.Systems.Tests.csproj" />
+  <Project Path="Lighthouses.Testing/Lighthouses.Testing.csproj" />
 </Solution>
