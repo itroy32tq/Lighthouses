@@ -1,6 +1,6 @@
 # 0005. Фасад Simulation и класс Match
 
-- **Статус:** принято
+- **Статус:** принято; уточнено в [0006](0006-events-and-match-log.md)
 - **Дата:** 2026-12-18
 - **Тикет:** #6
 - **Опирается на:** [0001](0001-glossary-and-entities.md), [0002](0002-components-and-zones.md), [0003](0003-moves-phases-reactions.md), [0004](0004-systems-and-pipeline.md)
@@ -34,6 +34,7 @@ public sealed class Match : IDisposable
 
     public IReadOnlyList<Move> LegalMoves { get; }
     public bool IsLegal(Seat seat, Move move);
+    public int LegalIndexOf(Seat seat, Move move);   // добавлено в ADR 0006
     public IReadOnlyList<MatchEvent> Apply(Seat seat, Move move);
     public IReadOnlyList<MatchEvent> ApplyAt(Seat seat, int legalMoveIndex);
     public IReadOnlyList<MatchEvent> SetupEvents { get; }
@@ -146,7 +147,7 @@ public sealed class MatchOutcome
 
 ### События
 
-`Apply` и `ApplyAt` возвращают полный, нефильтрованный поток событий этого хода в порядке выполнения (ADR 0004); `SetupEvents` — события подготовки. Возвращённый список не меняется последующими вызовами. Фильтрацию для зрителя определяет тикет #8.
+`Apply` и `ApplyAt` возвращают полный, нефильтрованный поток событий этого хода в порядке выполнения (ADR 0004); `SetupEvents` — события подготовки. Возвращённый список не меняется последующими вызовами. Фильтрацию для зрителя определяет ADR 0006.
 
 ### Пример: партия двух случайных игроков
 
@@ -183,7 +184,7 @@ sealed class RandomBot
 
 - `RULES.md` обновлён до черновика 0.3: в таблице смотрителей указана высота маяка. Высокий маяк — по одному на цвет огня, у самого ценного смотрителя; у синих из двух смотрителей по 3 очка выбран Звездочёт Компас.
 - Тикет #7 определяет `MatchEvent` и версию `RulesConfig`.
-- Тикет #8 определяет `PlayerView`, `MatchSnapshot` и фильтрацию событий для зрителя.
+- Тикет #8 определяет `PlayerView` и `MatchSnapshot`; фильтрацию событий для зрителя определяет ADR 0006 (тикет #7).
 - Тикет #9 строит тесты на этом API: правила через фасад, прогоны случайных игроков по образцу из примера, тест на типы Arch в публичных сигнатурах.
 - Пример партии случайных игроков становится первым интеграционным тестом при реализации.
 
