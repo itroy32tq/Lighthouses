@@ -30,6 +30,9 @@ namespace Lighthouses.Model.Tests
             ["action card with oil value"] = a => a.With(deck: Replace(a.Deck, 5, new DeckEntry(CardKind.Storm, 1, 4))),
             ["deck entry without cards"] = a => a.With(deck: Replace(a.Deck, 5, new DeckEntry(CardKind.Storm, 0, 0))),
             ["repeated deck entry"] = a => a.With(deck: a.Deck.Concat(new[] { new DeckEntry(CardKind.Storm, 0, 1) }).ToArray()),
+            ["deck entry with int.MaxValue cards"] = a => a.With(deck: Replace(a.Deck, 5, new DeckEntry(CardKind.Storm, 0, int.MaxValue))),
+            ["deck size overflows int"] = a => a.With(deck: a.Deck.Select(e => new DeckEntry(e.Kind, e.OilValue, int.MaxValue)).ToArray()),
+            ["one card over the deck limit"] = a => a.With(deck: new[] { new DeckEntry(CardKind.Oil, 1, RulesConfig.MaxCards + 1) }),
             ["zero hand size"] = a => a.With(handSize: 0),
             ["no win thresholds"] = a => a.With(thresholds: new WinThreshold[0]),
             ["one player"] = a => a.With(thresholds: new[] { new WinThreshold(1, 5) }),
@@ -235,6 +238,14 @@ namespace Lighthouses.Model.Tests
 
             Assert.DoesNotThrow(() => args.Build());
             Assert.Throws<ArgumentException>(() => args.With(handSize: 15).Build());
+        }
+
+        [Test]
+        public void Constructor_AcceptsTheLargestDeck()
+        {
+            RulesConfig rules = Args.Standard().With(deck: new[] { new DeckEntry(CardKind.Oil, 1, RulesConfig.MaxCards) }).Build();
+
+            Assert.That(rules.Cards.Count, Is.EqualTo(RulesConfig.MaxCards));
         }
 
         [Test]

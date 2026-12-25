@@ -16,6 +16,12 @@ namespace Lighthouses.Model
         /// <summary>The largest grid: <c>KnownLighthouses</c> keeps one bit per cell in a <c>uint</c> (ADR 0002).</summary>
         public const int MaxCells = 32;
 
+        /// <summary>
+        /// The largest deck. Far above any real one: it keeps a corrupt log or snapshot from expanding into
+        /// billions of cards.
+        /// </summary>
+        public const int MaxCards = 1000;
+
         /// <summary>The fewest players a match can have.</summary>
         public const int MinPlayers = 2;
 
@@ -238,6 +244,7 @@ namespace Lighthouses.Model
         private void ValidateDeck()
         {
             var seen = new HashSet<(CardKind, int)>();
+            long deckSize = 0;
             for (int i = 0; i < Deck.Count; i++)
             {
                 DeckEntry entry = Deck[i];
@@ -260,6 +267,13 @@ namespace Lighthouses.Model
                 {
                     throw Invalid("Deck entry " + i + " repeats an earlier entry: " + entry + ".");
                 }
+
+                deckSize += entry.Count;
+            }
+
+            if (deckSize > MaxCards)
+            {
+                throw Invalid("The deck can have at most " + MaxCards + " cards, not " + deckSize + ".");
             }
         }
 
