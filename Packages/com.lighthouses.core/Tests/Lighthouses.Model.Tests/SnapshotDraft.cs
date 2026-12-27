@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Lighthouses.Model.Components;
+using Lighthouses.Testing;
 
 namespace Lighthouses.Model.Tests
 {
@@ -71,29 +72,8 @@ namespace Lighthouses.Model.Tests
         }
 
         /// <summary>Puts a card somewhere; viewers who do not see it believe it is in any hidden place.</summary>
-        public void Locate(int card, Zone zone, Seat owner, int position)
-        {
-            var knowledge = default(CardKnowledge);
-            foreach (Viewer viewer in Enumerable.Range(0, Players.Count).Select(number => Viewer.Player(new Seat(number))).Append(Viewer.Spectator))
-            {
-                CardPlaces places = CardKnowledge.PlaceOf(zone, owner);
-                if (zone != Zone.DiscardPile && !viewer.SeesSecretsOf(owner))
-                {
-                    places = CardPlaces.Deck;
-                    for (int number = 0; number < Players.Count; number++)
-                    {
-                        if (!viewer.SeesSecretsOf(new Seat(number)))
-                        {
-                            places |= CardKnowledge.PlaceOf(Zone.Hand, new Seat(number));
-                        }
-                    }
-                }
-
-                knowledge = knowledge.With(viewer, places);
-            }
-
-            Cards[card] = new CardSnapshot(new CardLocation(zone, owner, position), knowledge);
-        }
+        public void Locate(int card, Zone zone, Seat owner, int position) =>
+            Cards[card] = new CardSnapshot(new CardLocation(zone, owner, position), WidestKnowledge.Of(zone, owner, Players.Count));
 
         /// <summary>Changes the location of a card and leaves its knowledge as it was.</summary>
         public void SetLocation(int card, Zone zone, Seat owner, int position) =>
