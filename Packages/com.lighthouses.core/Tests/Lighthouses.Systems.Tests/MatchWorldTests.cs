@@ -142,6 +142,19 @@ namespace Lighthouses.Systems.Tests
         }
 
         [Test]
+        public void CheckInvariants_RejectsAnImpossibleState()
+        {
+            using (var world = MatchWorld.FromSnapshot(Scenario.ForPlayers(2).Build()))
+            {
+                Assert.That(() => world.CheckInvariants(), Throws.Nothing);
+
+                world.World.Get<MatchState>(world.Match).TurnNumber = -1;
+
+                Assert.That(() => world.CheckInvariants(), Throws.InvalidOperationException.With.Message.Contains("turn number"));
+            }
+        }
+
+        [Test]
         public void Dispose_CanBeCalledTwice()
         {
             var world = MatchWorld.FromSnapshot(Scenario.ForPlayers(2).Build());
