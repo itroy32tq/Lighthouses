@@ -107,6 +107,21 @@ namespace Lighthouses.Systems.Tests
             Assert.That(_events, Is.Empty);
         }
 
+        [TestCase(-1)]
+        [TestCase(2)]
+        [TestCase(6)]
+        public void Draw_ToASeatOutsideTheMatch_IsRejectedBeforeAnyChange(int number)
+        {
+            Seat seat = number < 0 ? Seat.None : new Seat(number);
+            MatchWorld world = Create(Scenario.ForPlayers(2).Hand(0, Storm).RestInDiscard());
+            MatchSnapshot before = world.ExportSnapshot();
+
+            Assert.That(() => CardZones.Draw(world, seat, _events), Throws.InvalidOperationException);
+            Assert.That(() => CardZones.DrawUpTo(world, seat, 0, _events), Throws.InvalidOperationException);
+            Assert.That(_events, Is.Empty);
+            Assert.That(world.ExportSnapshot(), Is.EqualTo(before));
+        }
+
         [Test]
         public void DrawUpTo_ShufflesInTheMiddle_WhenTheDeckRunsOut()
         {

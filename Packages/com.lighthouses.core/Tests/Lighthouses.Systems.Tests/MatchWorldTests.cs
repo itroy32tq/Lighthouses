@@ -125,6 +125,7 @@ namespace Lighthouses.Systems.Tests
             yield return Break("CardId", world => world.World.Get<Card>(world.Find(new CardId(3))).Id = new CardId(4), "has the id");
             yield return Break("LighthouseId", world => world.World.Get<Lighthouse>(world.Find(new LighthouseId(3))).Id = default, "has the id");
             yield return Break("Seat", world => world.World.Get<Player>(world.Find(new Seat(1))).Seat = new Seat(0), "has the id");
+            yield return Break("LitWithoutOwner", world => world.World.Add(world.Find(new LighthouseId(3)), new Lit(Seat.None)), "is lit but has no owner");
             yield return Break("MissingComponent", world => world.World.Remove<CardKnowledge>(world.Find(new CardId(3))), "wrong components");
             yield return Break("ForeignComponent", world => world.World.Add(world.Find(new CardId(3)), new Lit(new Seat(0))), "wrong components");
         }

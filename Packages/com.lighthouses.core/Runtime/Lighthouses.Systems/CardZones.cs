@@ -38,9 +38,12 @@ namespace Lighthouses.Systems
         }
 
         /// <summary>Moves the top card of the deck to a hand; an empty deck first takes the shuffled discard pile.</summary>
-        /// <exception cref="InvalidOperationException">Both piles are empty; the rules config makes that impossible.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The seat is not in the match, or both piles are empty; the rules config makes the latter impossible.
+        /// </exception>
         public static void Draw(MatchWorld world, Seat seat, List<MatchEvent> events)
         {
+            CheckSeat(world, seat);
             List<CardId> deck = Pile(world, Zone.Deck);
             if (deck.Count == 0)
             {
@@ -54,8 +57,10 @@ namespace Lighthouses.Systems
         }
 
         /// <summary>Draws one card at a time until the hand has this size; a larger hand stays as it is.</summary>
+        /// <exception cref="InvalidOperationException">The same as for <see cref="Draw"/>.</exception>
         public static void DrawUpTo(MatchWorld world, Seat seat, int handSize, List<MatchEvent> events)
         {
+            CheckSeat(world, seat);
             for (int size = Hand(world, seat).Count; size < handSize; size++)
             {
                 Draw(world, seat, events);
@@ -65,6 +70,15 @@ namespace Lighthouses.Systems
         /// <summary>Shuffles the deck during the setup. Nobody learns or forgets anything.</summary>
         public static void ShuffleDeck(MatchWorld world, List<MatchEvent> events) =>
             ShuffleIntoDeck(world, Pile(world, Zone.Deck), null, events);
+
+        /// <summary>Must come before any change: a failed operation leaves the world as it was.</summary>
+        private static void CheckSeat(MatchWorld world, Seat seat)
+        {
+            if (seat.IsNone || seat.Number >= world.PlayerCount)
+            {
+                throw new InvalidOperationException(seat + " is not in the match and cannot draw cards.");
+            }
+        }
 
         private static List<CardId> ReshuffleDiscardPile(MatchWorld world, List<MatchEvent> events)
         {

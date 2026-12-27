@@ -176,6 +176,12 @@ namespace Lighthouses.Systems
                 var id = new LighthouseId(i);
                 CheckShape(ComponentRegistry.Lighthouse, _lighthouses[i], id.ToString());
                 CheckId(id, World.Get<Lighthouse>(_lighthouses[i]).Id);
+
+                // In a snapshot it would look like a dark lighthouse.
+                if (World.Has<Lit>(_lighthouses[i]) && World.Get<Lit>(_lighthouses[i]).Owner.IsNone)
+                {
+                    throw new InvalidOperationException(id + " is lit but has no owner.");
+                }
             }
 
             for (int i = 0; i < _cards.Length; i++)
