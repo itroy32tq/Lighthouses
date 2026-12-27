@@ -24,7 +24,7 @@ namespace Lighthouses.Systems
         private readonly Entity[] _players;
         private bool _disposed;
 
-        private MatchWorld(World world, MatchSnapshot snapshot)
+        private MatchWorld(World world, MatchSnapshot snapshot, ulong? entityOrderSeed)
         {
             World = world;
             Rules = snapshot.Rules;
@@ -33,10 +33,23 @@ namespace Lighthouses.Systems
                 .Append(Viewer.Spectator)
                 .ToArray());
 
-            Match = CreateMatch(world, snapshot);
-            _players = snapshot.Players.Select((known, number) => CreatePlayer(world, new Seat(number), known)).ToArray();
-            _lighthouses = snapshot.Lighthouses.Select((lighthouse, number) => CreateLighthouse(world, new LighthouseId(number), lighthouse)).ToArray();
-            _cards = snapshot.Cards.Select((card, number) => CreateCard(world, new CardId(number), card)).ToArray();
+            _players = new Entity[snapshot.PlayerCount];
+            _lighthouses = new Entity[snapshot.Lighthouses.Count];
+            _cards = new Entity[snapshot.Cards.Count];
+
+            var creations = new List<Action> { () => Match = CreateMatch(world, snapshot) };
+            creations.AddRange(_players.Select((_, i) => (Action)(() => _players[i] = CreatePlayer(world, new Seat(i), snapshot.Players[i]))));
+            creations.AddRange(_lighthouses.Select((_, i) => (Action)(() => _lighthouses[i] = CreateLighthouse(world, new LighthouseId(i), snapshot.Lighthouses[i]))));
+            creations.AddRange(_cards.Select((_, i) => (Action)(() => _cards[i] = CreateCard(world, new CardId(i), snapshot.Cards[i]))));
+            if (entityOrderSeed is ulong seed)
+            {
+                RandomState.FromSeed(seed).Shuffle(creations);
+            }
+
+            foreach (Action create in creations)
+            {
+                create();
+            }
         }
 
         public World World { get; }
@@ -49,17 +62,19 @@ namespace Lighthouses.Systems
         public int PlayerCount => _players.Length;
 
         /// <summary>The only match entity.</summary>
-        public Entity Match { get; }
+        public Entity Match { get; private set; }
 
         /// <summary>Checks the snapshot and builds a world from it. The caller disposes the world.</summary>
+        /// <param name="snapshot">The state of the match.</param>
+        /// <param name="entityOrderSeed">See <see cref="MatchDiagnostics.EntityOrderSeed"/>.</param>
         /// <exception cref="ArgumentException">The snapshot breaks an invariant.</exception>
-        public static MatchWorld FromSnapshot(MatchSnapshot snapshot)
+        public static MatchWorld FromSnapshot(MatchSnapshot snapshot, ulong? entityOrderSeed = null)
         {
             SnapshotValidator.Validate(snapshot);
             var world = World.Create();
             try
             {
-                return new MatchWorld(world, snapshot);
+                return new MatchWorld(world, snapshot, entityOrderSeed);
             }
             catch
             {
@@ -92,6 +107,17 @@ namespace Lighthouses.Systems
                     World.Get<Lighthouse>(lighthouse).Keeper,
                     World.Has<Lit>(lighthouse) ? World.Get<Lit>(lighthouse).Owner : Seat.None)),
                 _cards.Select(card => new CardSnapshot(World.Get<CardLocation>(card), World.Get<CardKnowledge>(card))));
+        }
+
+        /// <summary>Checks the whole state: a problem is an error of the core, not of its caller.</summary>
+        /// <exception cref="InvalidOperationException">The world or the match breaks an invariant.</exception>
+        public void CheckInvariants()
+        {
+            IReadOnlyList<string> problems = SnapshotValidator.FindProblems(ExportSnapshot());
+            if (problems.Count > 0)
+            {
+                throw new InvalidOperationException("The match is broken: " + string.Join(" ", problems));
+            }
         }
 
         /// <summary>Can be called again without harm.</summary>
