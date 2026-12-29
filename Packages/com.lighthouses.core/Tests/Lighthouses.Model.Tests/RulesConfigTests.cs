@@ -34,13 +34,14 @@ namespace Lighthouses.Model.Tests
             ["deck size overflows int"] = a => a.With(deck: a.Deck.Select(e => new DeckEntry(e.Kind, e.OilValue, int.MaxValue)).ToArray()),
             ["one card over the deck limit"] = a => a.With(deck: new[] { new DeckEntry(CardKind.Oil, 1, RulesConfig.MaxCards + 1) }),
             ["zero hand size"] = a => a.With(handSize: 0),
+            ["one card over the hand limit"] = a => a.With(handSize: RulesConfig.MaxHandSize + 1),
             ["no win thresholds"] = a => a.With(thresholds: new WinThreshold[0]),
             ["one player"] = a => a.With(thresholds: new[] { new WinThreshold(1, 5) }),
             ["seven players"] = a => a.With(thresholds: new[] { new WinThreshold(7, 2) }),
             ["player count listed twice"] = a => a.With(thresholds: new[] { new WinThreshold(2, 5), new WinThreshold(2, 4) }),
             ["win with no lighthouses"] = a => a.With(thresholds: new[] { new WinThreshold(2, 0) }),
             ["win with more lighthouses than cells"] = a => a.With(thresholds: new[] { new WinThreshold(2, 13) }),
-            ["deck not larger than all hands"] = a => a.With(handSize: 15),
+            ["deck not larger than all hands"] = a => a.With(deck: new[] { new DeckEntry(CardKind.Oil, 1, 20) }),
             ["negative neighbor bonus"] = a => a.With(neighborBonus: -1),
             ["negative crew bonus"] = a => a.With(crewBonus: -1),
             ["zero crew size"] = a => a.With(crewSize: 0),
@@ -226,18 +227,19 @@ namespace Lighthouses.Model.Tests
         [Test]
         public void Constructor_AcceptsEdgeValues()
         {
-            // 8 x 4 = 32 cells, zero bonuses, and a deck of 60 larger than 4 hands of 14 (56) but not of 15 (60).
+            // 8 x 4 = 32 cells, zero bonuses, the largest hand, and a deck just larger than 4 hands of 8.
             Args args = Args.Standard().With(
                 width: 8,
                 height: 4,
                 keepers: Repeat(new KeeperRule(LightColor.Green, 1, Height.Low), 32),
-                handSize: 14,
+                deck: new[] { new DeckEntry(CardKind.Oil, 1, 33) },
+                handSize: RulesConfig.MaxHandSize,
                 thresholds: new[] { new WinThreshold(4, 3) },
                 neighborBonus: 0,
                 crewBonus: 0);
 
             Assert.DoesNotThrow(() => args.Build());
-            Assert.Throws<ArgumentException>(() => args.With(handSize: 15).Build());
+            Assert.Throws<ArgumentException>(() => args.With(deck: new[] { new DeckEntry(CardKind.Oil, 1, 32) }).Build());
         }
 
         [Test]

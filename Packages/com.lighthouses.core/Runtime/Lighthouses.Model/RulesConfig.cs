@@ -22,6 +22,11 @@ namespace Lighthouses.Model
         /// </summary>
         public const int MaxCards = 1000;
 
+        /// <summary>
+        /// The largest hand. Every card doubles the number of card sets, and all of them are legal moves (ADR 0003).
+        /// </summary>
+        public const int MaxHandSize = 8;
+
         /// <summary>The fewest players a match can have.</summary>
         public const int MinPlayers = 2;
 
@@ -218,9 +223,9 @@ namespace Lighthouses.Model
 
             ValidateDeck();
 
-            if (HandSize <= 0)
+            if (HandSize <= 0 || HandSize > MaxHandSize)
             {
-                throw Invalid("The hand size must be positive, not " + HandSize + ".");
+                throw Invalid("The hand size must be 1 to " + MaxHandSize + ", not " + HandSize + ".");
             }
 
             ValidateWinThresholds();
