@@ -139,6 +139,20 @@ namespace Lighthouses.Systems.Tests
         }
 
         [Test]
+        public void Action_WithAnEmptyHand_IsAnError()
+        {
+            Assert.That(
+                () => Generate(Scenario.ForPlayers(2).Turn(1).Hand(0, Storm)),
+                Throws.InvalidOperationException.With.Message.EqualTo("Seat 1 must act but has no cards."));
+        }
+
+        [Test]
+        public void Reaction_WithAnEmptyHand_IsPass()
+        {
+            Assert.That(Generate(Scenario.ForPlayers(2).Lit(3, 1).Attack(Storm, 3)), Is.EqualTo(new Move[] { Move.Pass.Instance }));
+        }
+
+        [Test]
         public void EndedMatch_HasNoMovesAndNobodyDecides()
         {
             using (var world = MatchWorld.FromSnapshot(Scenario.ForPlayers(2).Hand(0, Storm).Build()))

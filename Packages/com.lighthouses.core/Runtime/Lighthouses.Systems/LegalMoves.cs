@@ -37,6 +37,9 @@ namespace Lighthouses.Systems
         /// The canonical legal moves of the deciding player, ordered by kind, then by lighthouses, then by cards. The
         /// index of a move is the action label for a model, so the order is a part of the contract.
         /// </summary>
+        /// <exception cref="InvalidOperationException">
+        /// The player must act but has no cards. Only a state before the deal is like that, and no move leads out of it.
+        /// </exception>
         public static List<Move> Generate(MatchWorld world)
         {
             var moves = new List<Move>();
@@ -76,6 +79,11 @@ namespace Lighthouses.Systems
         {
             Seat seat = DecidingSeat(world);
             List<CardId> hand = CardZones.Hand(world, seat);
+            if (hand.Count == 0)
+            {
+                throw new InvalidOperationException(seat + " must act but has no cards.");
+            }
+
             List<CardId[]> sets = CanonicalSets(world.Rules, hand);
             LighthouseId[] all = Enumerable.Range(0, world.Rules.CellCount).Select(number => new LighthouseId(number)).ToArray();
             LighthouseId[] dark = all.Where(id => Owner(world, id).IsNone).ToArray();
