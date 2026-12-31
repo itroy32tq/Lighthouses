@@ -252,6 +252,60 @@ namespace Lighthouses.Simulation.Tests
             }
         }
 
+        private static IEnumerable<TestCaseData> BrokenReads()
+        {
+            void UnknownPhase(MatchWorld world) => world.World.Get<MatchState>(world.Match).Phase = (Phase)3;
+            void UnknownOwner(MatchWorld world) => world.World.Add(world.Find(new LighthouseId(0)), new Lit(new Seat(5)));
+
+            yield return Read(nameof(Match.ExportSnapshot), world => world.World.Create(new Card(new CardId(0))));
+            yield return Read(nameof(Match.DecidingSeat), UnknownPhase);
+            yield return Read(nameof(Match.LegalIndexOf), UnknownPhase);
+            yield return Read(nameof(Match.IsLegal), UnknownPhase);
+            yield return Read(nameof(Match.Score), UnknownOwner);
+            yield return Read(nameof(Match.Outcome), world =>
+            {
+                UnknownOwner(world);
+                world.World.Get<MatchState>(world.Match).Phase = Phase.Ended;
+            });
+
+            TestCaseData Read(string member, Action<MatchWorld> corrupt) =>
+                new TestCaseData(member, corrupt).SetName("ErrorInARead_BreaksTheMatch_" + member);
+        }
+
+        [TestCaseSource(nameof(BrokenReads))]
+        public void ErrorInARead_BreaksTheMatch(string member, object corrupt)
+        {
+            using (Match match = From(Scenario.ForPlayers(2).Hand(0, Storm)))
+            {
+                // The generated moves are kept, so the error is found by the member itself.
+                _ = match.LegalMoves;
+                ((Action<MatchWorld>)corrupt)(match.World);
+
+                Exception? first = Assert.Catch(() => _members[member](match));
+
+                AssertRefuses(match, first!);
+            }
+        }
+
+        [Test]
+        public void ErrorsOfTheCaller_DoNotBreakTheMatch()
+        {
+            using (Match match = From(Scenario.ForPlayers(2).Hand(0, Storm)))
+            {
+                Assert.That(() => match.Score(new Seat(2)), Throws.ArgumentException);
+                Assert.That(() => match.Apply(_seat0, null!), Throws.ArgumentNullException);
+                Assert.That(() => match.LegalIndexOf(_seat0, null!), Throws.ArgumentNullException);
+                Assert.That(match.LegalIndexOf(new Seat(7), new Move.Exchange(new[] { new CardId(999) })), Is.EqualTo(-1));
+                Assert.That(match.LegalIndexOf(_seat0, new Move.Exchange(new[] { new CardId(999) })), Is.EqualTo(-1));
+                Assert.That(match.LegalIndexOf(_seat0, new Move.PlayStorm(new CardId(40), new LighthouseId(999))), Is.EqualTo(-1));
+
+                foreach (string member in _members.Keys.Where(name => !name.StartsWith("Apply", StringComparison.Ordinal)))
+                {
+                    Assert.That(() => _members[member](match), Throws.Nothing, member);
+                }
+            }
+        }
+
         [Test]
         public void AfterDispose_EveryMemberThrows_ButDisposeDoesNot()
         {

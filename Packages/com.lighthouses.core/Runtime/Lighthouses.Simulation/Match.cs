@@ -34,7 +34,7 @@ namespace Lighthouses.Simulation
         public Phase Phase => State.Phase;
 
         /// <summary>Who must move now; <c>None</c> when the match has ended.</summary>
-        public Seat DecidingSeat => Systems.LegalMoves.DecidingSeat(Live());
+        public Seat DecidingSeat => Guard(Systems.LegalMoves.DecidingSeat);
 
         /// <summary>Whose turn it is. In the reaction phase somebody else decides.</summary>
         public Seat CurrentSeat => State.CurrentSeat;
@@ -43,16 +43,13 @@ namespace Lighthouses.Simulation
         public int TurnNumber => State.TurnNumber;
 
         /// <summary>How the match ended; <c>null</c> while it goes on.</summary>
-        public MatchOutcome? Outcome
+        public MatchOutcome? Outcome => Guard(world =>
         {
-            get
-            {
-                MatchState state = State;
-                return state.Phase == Phase.Ended
-                    ? MatchOutcome.Determine(_world.Rules, _world.PlayerCount, _world.ScoringCells(), state.TurnNumber)
-                    : null;
-            }
-        }
+            MatchState state = world.World.Get<MatchState>(world.Match);
+            return state.Phase == Phase.Ended
+                ? MatchOutcome.Determine(world.Rules, world.PlayerCount, world.ScoringCells(), state.TurnNumber)
+                : null;
+        });
 
         /// <summary>
         /// The canonical legal moves of the deciding player in a fixed order; empty when the match has ended. The list
@@ -65,7 +62,7 @@ namespace Lighthouses.Simulation
         {
             get
             {
-                Live();
+                CheckUsable();
                 return _setupEvents;
             }
         }
@@ -73,7 +70,7 @@ namespace Lighthouses.Simulation
         /// <summary>Only for tests that need to look inside or to break the state.</summary>
         internal MatchWorld World => _world;
 
-        private MatchState State => Live().World.Get<MatchState>(_world.Match);
+        private MatchState State => Guard(world => world.World.Get<MatchState>(world.Match));
 
         /// <summary>Sets up a match ready for the first move of seat 0.</summary>
         /// <exception cref="ArgumentException">The rules do not allow this number of players.</exception>
@@ -105,13 +102,14 @@ namespace Lighthouses.Simulation
         /// </summary>
         public int LegalIndexOf(Seat seat, Move move)
         {
-            MatchWorld world = Live();
+            CheckUsable();
             if (move is null)
             {
                 throw new ArgumentNullException(nameof(move));
             }
 
-            return Systems.LegalMoves.IndexOf(world, LegalMoveList(), seat, move);
+            List<Move> moves = LegalMoveList();
+            return Guard(world => Systems.LegalMoves.IndexOf(world, moves, seat, move));
         }
 
         /// <summary>
@@ -158,17 +156,17 @@ namespace Lighthouses.Simulation
         /// <exception cref="ArgumentException">The seat is not in the match.</exception>
         public int Score(Seat seat)
         {
-            MatchWorld world = Live();
-            if (seat.IsNone || seat.Number >= world.PlayerCount)
+            CheckUsable();
+            if (seat.IsNone || seat.Number >= _world.PlayerCount)
             {
                 throw new ArgumentException(seat + " is not in the match.", nameof(seat));
             }
 
-            return Scoring.Compute(world.Rules, world.PlayerCount, world.ScoringCells())[seat.Number];
+            return Guard(world => Scoring.Compute(world.Rules, world.PlayerCount, world.ScoringCells()))[seat.Number];
         }
 
         /// <summary>The whole state with everything hidden from the players.</summary>
-        public MatchSnapshot ExportSnapshot() => Live().ExportSnapshot();
+        public MatchSnapshot ExportSnapshot() => Guard(world => world.ExportSnapshot());
 
         /// <summary>Frees the world, even of a broken match. Can be called again and never throws.</summary>
         public void Dispose()
@@ -184,41 +182,32 @@ namespace Lighthouses.Simulation
             }
         }
 
-        private List<Move> LegalMoveList()
-        {
-            MatchWorld world = Live();
-            if (_legalMoves is null)
-            {
-                try
-                {
-                    _legalMoves = Systems.LegalMoves.Generate(world);
-                }
-                catch (Exception failure)
-                {
-                    _failure = failure;
-                    throw;
-                }
-            }
+        private List<Move> LegalMoveList() => Guard(world => _legalMoves ??= Systems.LegalMoves.Generate(world));
 
-            return _legalMoves;
-        }
-
-        private IReadOnlyList<MatchEvent> Run(Seat seat, Move move)
+        private IReadOnlyList<MatchEvent> Run(Seat seat, Move move) => Guard(world =>
         {
             var events = new List<MatchEvent> { new MatchEvent.MovePlayed(seat, move) };
             _legalMoves = null;
+            TurnPipeline.Run(world, new TurnContext(seat, move, events), _diagnostics);
+            return events.AsReadOnly();
+        });
+
+        /// <summary>
+        /// The only way to the world: any error in it, even while reading, breaks the match. Errors of the caller must
+        /// be found outside.
+        /// </summary>
+        private T Guard<T>(Func<MatchWorld, T> action)
+        {
+            CheckUsable();
             try
             {
-                TurnPipeline.Run(_world, new TurnContext(seat, move, events), _diagnostics);
+                return action(_world);
             }
             catch (Exception failure)
             {
-                // Whatever it was, the move is half done.
-                _failure = failure;
+                _failure ??= failure;
                 throw;
             }
-
-            return events.AsReadOnly();
         }
 
         private void CheckNotEnded()
@@ -238,7 +227,7 @@ namespace Lighthouses.Simulation
             }
         }
 
-        private MatchWorld Live()
+        private void CheckUsable()
         {
             if (_disposed)
             {
@@ -249,8 +238,6 @@ namespace Lighthouses.Simulation
             {
                 throw new InvalidOperationException("The match is broken by an earlier error: " + _failure.Message, _failure);
             }
-
-            return _world;
         }
     }
 }
