@@ -5,8 +5,6 @@ on:
   schedule:
     # Mondays at 01:00 UTC. GitHub stops the schedule of a public repository after 60 days without activity.
     - cron: "0 1 * * 1"
-  push:
-    branches: [feature/long-run]
   workflow_dispatch:
     inputs:
       matches:
@@ -28,10 +26,6 @@ jobs:
     name: Random matches
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        plant: ["0", "1"]
     steps:
       - uses: actions/checkout@v7
 
@@ -50,8 +44,8 @@ jobs:
 
       - name: Play
         env:
-          LIGHTHOUSES_RUN_MATCHES: ${{ matrix.plant == '1' && '1000' || '100000' }}
-          LIGHTHOUSES_RUN_PLANT_ERROR: ${{ matrix.plant }}
+          LIGHTHOUSES_RUN_MATCHES: ${{ inputs.matches || '100000' }}
+          LIGHTHOUSES_RUN_PLANT_ERROR: ${{ inputs.plant_error && '1' || '0' }}
           LIGHTHOUSES_FAILED_RUNS: ${{ github.workspace }}/failed-runs
           # The matches run in parallel and allocate a lot.
           DOTNET_gcServer: "1"
