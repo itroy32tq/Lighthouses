@@ -15,4 +15,9 @@
     <ProjectReference Include="..\Lighthouses.Simulation\Lighthouses.Simulation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The version inside com.unity.nuget.newtonsoft-json 3.2.2 (see package.json of the core): keep them equal. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+
 </Project>

@@ -26,3 +26,11 @@ Precompiled libraries shipped in `Packages/com.lighthouses.core/Plugins/`. Licen
 | CommunityToolkit.HighPerformance | 8.2.2 | .NET Foundation and Contributors | https://github.com/CommunityToolkit/dotnet | MIT |
 | Microsoft.Extensions.ObjectPool | 7.0.0 | Microsoft | https://github.com/dotnet/aspnetcore | MIT |
 | System.Runtime.CompilerServices.Unsafe | 6.0.0 | Microsoft | https://github.com/dotnet/runtime | MIT |
+
+Libraries that are not in this repository: the package managers download them.
+
+| Library | Version | Author | Source | License |
+|---|---|---|---|---|
+| Newtonsoft.Json | 13.0.2 | James Newton-King | https://github.com/JamesNK/Newtonsoft.Json | MIT |
+
+Unity gets it from the package `com.unity.nuget.newtonsoft-json` 3.2.2 (the wrapper is under the Unity Companion License), `dotnet/` gets it from NuGet.
