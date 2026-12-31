@@ -89,6 +89,10 @@ namespace Lighthouses.Systems
 
         public Entity Find(Seat seat) => _players[seat.Number];
 
+        /// <summary>What the points and the end of the match depend on, indexed by the <see cref="LighthouseId"/> number.</summary>
+        public ScoringCell[] ScoringCells() =>
+            _lighthouses.Select(lighthouse => new ScoringCell(OwnerOf(lighthouse), World.Get<Lighthouse>(lighthouse).Keeper)).ToArray();
+
         /// <summary>The whole state by stable ids. Does not check the invariants of the match, only of the world itself.</summary>
         /// <exception cref="InvalidOperationException">The world has entities, components or ids it must not have.</exception>
         public MatchSnapshot ExportSnapshot()
@@ -105,7 +109,7 @@ namespace Lighthouses.Systems
                 _players.Select(player => World.Get<KnownLighthouses>(player)),
                 _lighthouses.Select(lighthouse => new LighthouseSnapshot(
                     World.Get<Lighthouse>(lighthouse).Keeper,
-                    World.Has<Lit>(lighthouse) ? World.Get<Lit>(lighthouse).Owner : Seat.None)),
+                    OwnerOf(lighthouse))),
                 _cards.Select(card => new CardSnapshot(World.Get<CardLocation>(card), World.Get<CardKnowledge>(card))));
         }
 
@@ -129,6 +133,8 @@ namespace Lighthouses.Systems
                 World.Destroy(World);
             }
         }
+
+        private Seat OwnerOf(Entity lighthouse) => World.Has<Lit>(lighthouse) ? World.Get<Lit>(lighthouse).Owner : Seat.None;
 
         private static Entity CreateMatch(World world, MatchSnapshot snapshot)
         {
