@@ -168,6 +168,29 @@ namespace Lighthouses.Replay.Tests
         }
 
         [Test]
+        public void FailedWrite_BreaksTheRecorder_ButNotTheMatch([Values(true, false)] bool byIndex)
+        {
+            var output = new FailingWriter();
+            using (var recorder = new MatchRecorder(new MatchConfig(RulesConfig.Standard, 2, 1), output))
+            {
+                Play(recorder, byIndex);
+                string log = output.ToString();
+                output.Fails = true;
+
+                Assert.That(() => Play(recorder, byIndex), Throws.TypeOf<IOException>());
+
+                // The output works again, but the log already has a gap.
+                output.Fails = false;
+                MatchSnapshot snapshot = recorder.Match.ExportSnapshot();
+                Assert.That(() => Play(recorder, true), Throws.InvalidOperationException.With.InnerException.TypeOf<IOException>());
+                Assert.That(() => Play(recorder, false), Throws.InvalidOperationException.With.InnerException.TypeOf<IOException>());
+                Assert.That(recorder.Match.ExportSnapshot(), Is.EqualTo(snapshot));
+                Assert.That(output.ToString(), Is.EqualTo(log));
+                Assert.That(() => MatchReplay.Verify(Read(log)), Throws.Nothing);
+            }
+        }
+
+        [Test]
         public void SpoiledEvent_IsFoundWithItsLine()
         {
             string[] lines = Lines(Record(2, 1));
@@ -327,6 +350,18 @@ namespace Lighthouses.Replay.Tests
             Assert.That(File.ReadAllText(Path.Combine(folder!, file)), Does.Contain("\"version\": \"" + EngineVersion.Current + "\""));
         }
 
+        private static void Play(MatchRecorder recorder, bool byIndex)
+        {
+            if (byIndex)
+            {
+                recorder.ApplyAt(recorder.Match.DecidingSeat, 0);
+            }
+            else
+            {
+                recorder.Apply(recorder.Match.DecidingSeat, recorder.Match.LegalMoves[0]);
+            }
+        }
+
         private static void AssertMismatch(MatchLog log, int index, LoggedMove changed, string message)
         {
             LoggedMove[] moves = log.Moves.ToArray();
@@ -374,5 +409,20 @@ namespace Lighthouses.Replay.Tests
         private static string Json(string sample) => sample.Replace('\'', '"');
 
         private static CardId[] Ids(params int[] numbers) => numbers.Select(number => new CardId(number)).ToArray();
+
+        private sealed class FailingWriter : StringWriter
+        {
+            public bool Fails { get; set; }
+
+            public override void Write(string? value)
+            {
+                if (Fails)
+                {
+                    throw new IOException("The disk is full.");
+                }
+
+                base.Write(value);
+            }
+        }
     }
 }
