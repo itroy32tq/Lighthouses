@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Lighthouses.Model;
-using Lighthouses.Model.Components;
+using Lighthouses.Testing;
 using NUnit.Framework;
 
 namespace Lighthouses.Replay.Tests
@@ -381,10 +381,10 @@ namespace Lighthouses.Replay.Tests
             var output = new StringWriter();
             using (var recorder = new MatchRecorder(new MatchConfig(RulesConfig.Standard, playerCount, seed), output))
             {
-                var random = RandomState.FromSeed(seed);
+                var bot = new RandomBot(seed);
                 while (recorder.Match.Phase != Phase.Ended)
                 {
-                    recorder.ApplyAt(recorder.Match.DecidingSeat, random.NextInt(recorder.Match.LegalMoves.Count));
+                    recorder.ApplyAt(recorder.Match.DecidingSeat, bot.Choose(recorder.Match.LegalMoves));
                 }
             }
 

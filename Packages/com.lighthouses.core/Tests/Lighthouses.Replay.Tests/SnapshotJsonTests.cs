@@ -38,12 +38,12 @@ namespace Lighthouses.Replay.Tests
         {
             using (var match = Match.Create(new MatchConfig(RulesConfig.Standard, 3, 8)))
             {
-                var random = RandomState.FromSeed(8);
+                var bot = new RandomBot(8);
                 while (match.Phase != Phase.Ended)
                 {
                     MatchSnapshot snapshot = match.ExportSnapshot();
                     Assert.That(SnapshotJson.Read(SnapshotJson.Write(snapshot)), Is.EqualTo(snapshot));
-                    match.ApplyAt(match.DecidingSeat, random.NextInt(match.LegalMoves.Count));
+                    match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves));
                 }
             }
         }

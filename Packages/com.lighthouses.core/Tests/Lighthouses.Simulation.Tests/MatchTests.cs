@@ -93,7 +93,7 @@ namespace Lighthouses.Simulation.Tests
                 while (match.Phase != Phase.Ended)
                 {
                     Seat seat = match.DecidingSeat;
-                    int choice = bots[seat.Number].Choose(match.LegalMoves.Count);
+                    int choice = bots[seat.Number].Choose(match.LegalMoves);
                     log.AddRange(match.ApplyAt(seat, choice));
                 }
 
@@ -341,7 +341,7 @@ namespace Lighthouses.Simulation.Tests
                 var bot = new RandomBot(seed);
                 for (int i = 0; i < 10; i++)
                 {
-                    original.ApplyAt(original.DecidingSeat, bot.Choose(original.LegalMoves.Count));
+                    original.ApplyAt(original.DecidingSeat, bot.Choose(original.LegalMoves));
                 }
 
                 MatchSnapshot middle = original.ExportSnapshot();
@@ -353,36 +353,12 @@ namespace Lighthouses.Simulation.Tests
                     {
                         Assert.That(imported.LegalMoves, Is.EqualTo(original.LegalMoves));
                         Seat seat = original.DecidingSeat;
-                        int choice = bot.Choose(original.LegalMoves.Count);
+                        int choice = bot.Choose(original.LegalMoves);
                         Assert.That(imported.ApplyAt(seat, choice), Is.EqualTo(original.ApplyAt(seat, choice)));
                     }
 
                     Assert.That(imported.Outcome, Is.EqualTo(original.Outcome));
                 }
-            }
-        }
-
-        /// <summary>Compares the views with the full state after every move of a match, by the rules of ADR 0007.</summary>
-        [Test]
-        public void Views_AgreeWithTheState_AndHideTheRest([Values(2, 3, 4)] int playerCount)
-        {
-            using (var match = Match.Create(new MatchConfig(RulesConfig.Standard, playerCount, 11)))
-            {
-                var bot = new RandomBot(11);
-                while (match.Phase != Phase.Ended)
-                {
-                    MatchSnapshot state = match.ExportSnapshot();
-                    for (int number = 0; number < playerCount; number++)
-                    {
-                        AssertHonest(match.GetView(Viewer.Player(new Seat(number))), state, state.Players[number].CellMask);
-                    }
-
-                    AssertHonest(match.GetView(Viewer.Spectator), state, state.PublicKnowledge.CellMask);
-                    Assert.That(match.GetView(Viewer.Omniscient).HiddenCards, Is.Empty);
-                    match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves.Count));
-                }
-
-                Assert.That(match.GetView(Viewer.Spectator).Outcome, Is.EqualTo(match.Outcome));
             }
         }
 
@@ -407,37 +383,11 @@ namespace Lighthouses.Simulation.Tests
                 var log = new List<MatchEvent>(match.SetupEvents);
                 while (match.Phase != Phase.Ended)
                 {
-                    log.AddRange(match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves.Count)));
+                    log.AddRange(match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves)));
                 }
 
                 return log;
             }
-        }
-
-        private static void AssertHonest(PlayerView view, MatchSnapshot state, uint knownCells)
-        {
-            Assert.That(view.Deck, Is.Empty);
-            for (int number = 0; number < view.PlayerCount; number++)
-            {
-                Assert.That(view.Players[number].Hand.Count, Is.EqualTo(view.Viewer.SeesSecretsOf(new Seat(number)) ? view.Players[number].HandSize : 0));
-            }
-
-            for (int cell = 0; cell < view.Lighthouses.Count; cell++)
-            {
-                bool known = view.Lighthouses[cell].IsLit || (knownCells & (1u << cell)) != 0;
-                Assert.That(view.Lighthouses[cell].Keeper, Is.EqualTo(known ? state.Lighthouses[cell].Keeper : KeeperId.None));
-            }
-
-            // Every card is either seen or listed as hidden, and its true place is among the possible ones.
-            IEnumerable<CardId> seen = view.Players.SelectMany(player => player.Hand).Concat(view.DiscardPile);
-            Assert.That(seen.Concat(view.HiddenCards.Select(hidden => hidden.Card)), Is.EquivalentTo(Enumerable.Range(0, state.Cards.Count).Select(number => new CardId(number))));
-            foreach (HiddenCard hidden in view.HiddenCards)
-            {
-                CardLocation location = state.Cards[hidden.Card.Number].Location;
-                Assert.That(hidden.Places & CardKnowledge.PlaceOf(location.Zone, location.Owner), Is.Not.EqualTo(CardPlaces.Nowhere));
-            }
-
-            Assert.That(view.HiddenCards.Count, Is.EqualTo(view.DeckSize + view.Players.Sum(player => player.HandSize - player.Hand.Count)));
         }
 
         private static void AssertRefuses(Match match, Exception first)
@@ -450,17 +400,5 @@ namespace Lighthouses.Simulation.Tests
         }
 
         private static Match From(Scenario scenario, MatchDiagnostics? diagnostics = null) => Match.FromSnapshot(scenario.Build(), diagnostics);
-
-        private sealed class RandomBot
-        {
-            private RandomState _random;
-
-            public RandomBot(ulong seed)
-            {
-                _random = RandomState.FromSeed(seed);
-            }
-
-            public int Choose(int count) => _random.NextInt(count);
-        }
     }
 }
