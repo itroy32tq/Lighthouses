@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using System.Linq;
 using Lighthouses.Model;
 using Lighthouses.Model.Components;
+using Lighthouses.Replay;
 using NUnit.Framework;
 
 namespace Lighthouses.Simulation.Tests
@@ -24,7 +26,7 @@ namespace Lighthouses.Simulation.Tests
             var coverage = new RunCoverage();
             for (int i = 0; i < BatchSize; i++)
             {
-                RandomRun.Play(new MatchConfig(RulesConfig.Standard, playerCount, (ulong)((batch * BatchSize) + i)), coverage);
+                FailedRuns.Play(new MatchConfig(RulesConfig.Standard, playerCount, (ulong)((batch * BatchSize) + i)), coverage);
             }
 
             AssertEverythingHappened(coverage);
@@ -40,7 +42,7 @@ namespace Lighthouses.Simulation.Tests
             RulesConfig rules = WithoutAnEarlyWin(maxTurns);
             for (int i = 0; i < 20; i++)
             {
-                RandomRun.Play(new MatchConfig(rules, 2 + (i % 3), (ulong)i), coverage);
+                FailedRuns.Play(new MatchConfig(rules, 2 + (i % 3), (ulong)i), coverage);
             }
 
             AssertEverythingHappened(coverage);
@@ -60,8 +62,41 @@ namespace Lighthouses.Simulation.Tests
                 }
             }));
 
-            Assert.That(error!.Message, Does.Match("^Match of 3 players with seed 17, player seeds \\d+, \\d+, \\d+, rules [0-9a-f]{64}, after move 5: .*card 0"));
+            Assert.That(error!.Message, Does.Match("^Match of 3 players with seed 17, player seeds \\d+, \\d+, \\d+, rules [0-9a-f]{64}, after move 5, playing .+: .*card 0"));
             Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+        }
+
+        [Test]
+        public void FailedMatch_LeavesALogThatIsReplayed_AndTheMessage()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "lighthouses-" + Guid.NewGuid());
+            try
+            {
+                var config = new MatchConfig(RulesConfig.Standard, 2, 3);
+                RandomRunException? error = Assert.Throws<RandomRunException>(() => RandomRun.Play(config, new RunCoverage(), (_, moves) =>
+                {
+                    if (moves == 4)
+                    {
+                        throw new InvalidOperationException("Planted.");
+                    }
+                }));
+
+                string path = FailedRuns.Save(error!, folder);
+
+                MatchLog log = MatchLogReader.Read(new StringReader(File.ReadAllText(path + ".jsonl")));
+                Assert.That(path, Does.EndWith("2-players-seed-3"));
+                Assert.That(log.Header.Seed, Is.EqualTo(3));
+                Assert.That(log.Moves.Count, Is.EqualTo(4));
+                Assert.That(() => MatchReplay.Verify(log), Throws.Nothing);
+                Assert.That(File.ReadAllText(path + ".txt"), Does.Contain(error!.Message));
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
         }
 
         [Test]
@@ -83,7 +118,7 @@ namespace Lighthouses.Simulation.Tests
         }
 
         /// <summary>The standard rules, but only all lighthouses at once win before the end.</summary>
-        private static RulesConfig WithoutAnEarlyWin(int maxTurns)
+        internal static RulesConfig WithoutAnEarlyWin(int maxTurns)
         {
             RulesConfig rules = RulesConfig.Standard;
             return new RulesConfig(

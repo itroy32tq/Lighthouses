@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!-- The long run of random matches (ADR 0008): dotnet test dotnet/Lighthouses.Simulation.Tests -c Release -s dotnet/long-run.runsettings -->
+  <RunConfiguration>
+    <TestCaseFilter>TestCategory=Slow</TestCaseFilter>
+    <TreatNoTestsAsError>true</TreatNoTestsAsError>
+  </RunConfiguration>
+  <NUnit>
+    <!-- See tests.runsettings. -->
+    <DiscoveryMethod>Legacy</DiscoveryMethod>
+  </NUnit>
+</RunSettings>

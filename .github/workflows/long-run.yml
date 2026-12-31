@@ -1,0 +1,61 @@
+name: Long run
+
+# A search for rare errors: random matches with random seeds (ADR 0008).
+on:
+  schedule:
+    # Mondays at 01:00 UTC. GitHub stops the schedule of a public repository after 60 days without activity.
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+    inputs:
+      matches:
+        description: Number of matches
+        default: "100000"
+      seed:
+        description: Seed of an earlier run to repeat it; empty for a random one
+        default: ""
+      plant_error:
+        description: Break one match to see that its log is saved
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  long-run:
+    name: Random matches
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Chosen here and not in the test, so that even a run stopped by the time limit can be repeated.
+      - name: Choose the seed
+        env:
+          SEED: ${{ inputs.seed }}
+        run: |
+          seed="${SEED:-$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')}"
+          echo "LIGHTHOUSES_RUN_SEED=$seed" >> "$GITHUB_ENV"
+          echo "Seed of the run: \`$seed\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Play
+        env:
+          LIGHTHOUSES_RUN_MATCHES: ${{ inputs.matches || '100000' }}
+          LIGHTHOUSES_RUN_PLANT_ERROR: ${{ inputs.plant_error && '1' || '0' }}
+          LIGHTHOUSES_FAILED_RUNS: ${{ github.workspace }}/failed-runs
+          # The matches run in parallel and allocate a lot.
+          DOTNET_gcServer: "1"
+        run: >
+          dotnet test dotnet/Lighthouses.Simulation.Tests --configuration Release
+          --settings dotnet/long-run.runsettings --logger "console;verbosity=detailed"
+
+      - name: Save the logs of failed matches
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-runs
+          path: failed-runs

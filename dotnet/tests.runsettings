@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RunSettings>
+  <RunConfiguration>
+    <!-- A filter in the command line only narrows this one, so the long run has its own file: long-run.runsettings. -->
+    <TestCaseFilter>TestCategory!=Slow</TestCaseFilter>
+  </RunConfiguration>
   <NUnit>
     <!-- With NUnit 3.6.1 the default discovery ignores the filter of "dotnet test" and runs every test without a warning. -->
     <DiscoveryMethod>Legacy</DiscoveryMethod>

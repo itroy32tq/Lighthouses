@@ -34,5 +34,16 @@ jobs:
           dotnet-version: 10.0.x
 
       # Builds the core without Unity. Code-style violations from .editorconfig fail the build.
+      # The long run is left out by dotnet/tests.runsettings.
       - name: Test
+        env:
+          LIGHTHOUSES_FAILED_RUNS: ${{ github.workspace }}/failed-runs
         run: dotnet test dotnet/Lighthouses.Core.slnx --configuration Release
+
+      - name: Save the logs of failed random matches
+        if: ${{ !success() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-runs
+          path: failed-runs
+          if-no-files-found: ignore

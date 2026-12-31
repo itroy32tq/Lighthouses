@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Lighthouses.Model;
 using Lighthouses.Model.Components;
+using Lighthouses.Replay;
 using Lighthouses.Systems;
 using Lighthouses.Testing;
 
@@ -21,6 +22,7 @@ namespace Lighthouses.Simulation.Tests
         private readonly ulong[] _playerSeeds;
         private readonly Viewer[] _viewers;
         private readonly RunCoverage _coverage;
+        private readonly List<LoggedMove> _log = new List<LoggedMove>();
         private RandomState _random;
 
         private RandomRun(MatchConfig config, RunCoverage coverage)
@@ -53,13 +55,16 @@ namespace Lighthouses.Simulation.Tests
         private void Play(Action<Match, int>? beforeMove)
         {
             int moves = 0;
+            IReadOnlyList<MatchEvent>? setupEvents = null;
+            Move? attempt = null;
             try
             {
                 RandomBot[] bots = _playerSeeds.Select(seed => new RandomBot(seed)).ToArray();
                 var diagnostics = new MatchDiagnostics(entityOrderSeed: _random.NextUInt64(), checkInvariants: true);
                 using (var match = Match.Create(_config, diagnostics))
                 {
-                    CheckEvents(match.SetupEvents);
+                    setupEvents = match.SetupEvents;
+                    CheckEvents(setupEvents);
                     CheckState(match, moves);
                     while (match.Phase != Phase.Ended)
                     {
@@ -72,8 +77,11 @@ namespace Lighthouses.Simulation.Tests
                         beforeMove?.Invoke(match, moves);
                         Seat seat = match.DecidingSeat;
                         int choice = bots[seat.Number].Choose(match.LegalMoves);
-                        _coverage.Moves.Add(match.LegalMoves[choice].Kind);
+                        attempt = match.LegalMoves[choice];
+                        _coverage.Moves.Add(attempt.Kind);
                         IReadOnlyList<MatchEvent> events = match.ApplyAt(seat, choice);
+                        _log.Add(new LoggedMove(seat, attempt, choice, events));
+                        attempt = null;
                         moves++;
                         CheckEvents(events);
                         CheckState(match, moves);
@@ -84,9 +92,16 @@ namespace Lighthouses.Simulation.Tests
             }
             catch (Exception problem)
             {
+                MatchLog? log = setupEvents is null
+                    ? null
+                    : new MatchLog(
+                        new MatchLogHeader(EngineVersion.Current, _config.Rules, _config.PlayerCount, _config.Seed, Viewer.Omniscient, setupEvents),
+                        _log);
                 throw new RandomRunException(
                     $"Match of {_config.PlayerCount} players with seed {_config.Seed}, player seeds {string.Join(", ", _playerSeeds)}, "
-                    + $"rules {_config.Rules.Version}, after move {moves}: {problem.Message}",
+                    + $"rules {_config.Rules.Version}, after move {moves}{(attempt is null ? string.Empty : ", playing " + attempt)}: {problem.Message}",
+                    _config,
+                    log,
                     problem);
             }
         }
