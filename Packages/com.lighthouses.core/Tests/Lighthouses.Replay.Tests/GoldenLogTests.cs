@@ -9,8 +9,9 @@ using static Lighthouses.Replay.Tests.TestLogs;
 namespace Lighthouses.Replay.Tests
 {
     /// <summary>
-    /// Matches committed to the repository (ADR 0008). Any change in the behavior of the core breaks them. When the change
-    /// is intended, run <c>tools/update-golden-logs.sh</c> and review the difference.
+    /// Matches committed to the repository (ADR 0008). Any change in the behavior of the core or in the
+    /// standard rules breaks them. When the change is intended, run <c>tools/update-golden-logs.sh</c> and review
+    /// the difference.
     /// </summary>
     public class GoldenLogTests
     {
@@ -46,6 +47,21 @@ namespace Lighthouses.Replay.Tests
             // Names the line and the event; the texts can differ only when the format does.
             MatchReplay.Verify(log);
             Assert.That(PlayAgain(log), Is.EqualTo(text));
+        }
+
+        /// <summary>
+        /// A log brings its own rules and is replayed by them, so without this check the logs would go on describing the
+        /// former game.
+        /// </summary>
+        [Test]
+        public void GoldenLog_HasTheStandardRules([Values(2, 3, 4)] int playerCount)
+        {
+            MatchLog log = Read(_utf8.GetString(File.ReadAllBytes(PathOf(playerCount))));
+
+            Assert.That(
+                log.Header.Rules,
+                Is.EqualTo(RulesConfig.Standard),
+                "The standard rules have changed: run tools/update-golden-logs.sh and review the difference.");
         }
 
         /// <summary>A rule that never works in the logs could change unnoticed.</summary>
