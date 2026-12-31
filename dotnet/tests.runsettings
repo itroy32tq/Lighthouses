@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <NUnit>
+    <!-- With NUnit 3.6.1 the default discovery ignores the filter of "dotnet test" and runs every test without a warning. -->
+    <DiscoveryMethod>Legacy</DiscoveryMethod>
+  </NUnit>
+</RunSettings>

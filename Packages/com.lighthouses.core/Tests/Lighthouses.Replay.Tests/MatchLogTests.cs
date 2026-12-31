@@ -6,8 +6,8 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Lighthouses.Model;
-using Lighthouses.Testing;
 using NUnit.Framework;
+using static Lighthouses.Replay.Tests.TestLogs;
 
 namespace Lighthouses.Replay.Tests
 {
@@ -339,15 +339,7 @@ namespace Lighthouses.Replay.Tests
         [Test]
         public void EngineVersion_IsTheVersionOfThePackage()
         {
-            string? folder = TestContext.CurrentContext.TestDirectory;
-            string file = Path.Combine("Packages", "com.lighthouses.core", "package.json");
-            while (folder != null && !File.Exists(Path.Combine(folder, file)))
-            {
-                folder = Path.GetDirectoryName(folder);
-            }
-
-            Assert.That(folder, Is.Not.Null, "There is no package.json above the test assembly.");
-            Assert.That(File.ReadAllText(Path.Combine(folder!, file)), Does.Contain("\"version\": \"" + EngineVersion.Current + "\""));
+            Assert.That(File.ReadAllText(Path.Combine(PackageFolder, "package.json")), Does.Contain("\"version\": \"" + EngineVersion.Current + "\""));
         }
 
         private static void Play(MatchRecorder recorder, bool byIndex)
@@ -376,32 +368,8 @@ namespace Lighthouses.Replay.Tests
         private static NUnit.Framework.Constraints.IResolveConstraint FailsAt(int line) =>
             Throws.TypeOf<LogFormatException>().With.Property("Line").EqualTo(line);
 
-        private static string Record(int playerCount, ulong seed)
-        {
-            var output = new StringWriter();
-            using (var recorder = new MatchRecorder(new MatchConfig(RulesConfig.Standard, playerCount, seed), output))
-            {
-                var bot = new RandomBot(seed);
-                while (recorder.Match.Phase != Phase.Ended)
-                {
-                    recorder.ApplyAt(recorder.Match.DecidingSeat, bot.Choose(recorder.Match.LegalMoves));
-                }
-            }
-
-            return output.ToString();
-        }
-
         private static MatchLogHeader Header() => new MatchLogHeader(
             "1.2.3", RulesConfig.Standard, 3, ulong.MaxValue, Viewer.Omniscient, new MatchEvent[] { new MatchEvent.TurnStarted(_seat0, 0) });
-
-        private static MatchLog Read(string text) => MatchLogReader.Read(new StringReader(text));
-
-        private static string Text(MatchLog log)
-        {
-            var output = new StringWriter();
-            MatchLogWriter.Write(output, log);
-            return output.ToString();
-        }
 
         private static string[] Lines(string text) => text.TrimEnd('\n').Split('\n');
 

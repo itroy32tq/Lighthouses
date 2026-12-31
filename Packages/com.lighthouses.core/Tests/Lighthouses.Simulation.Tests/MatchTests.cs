@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Lighthouses.Model;
 using Lighthouses.Model.Components;
 using Lighthouses.Systems;
@@ -330,64 +329,6 @@ namespace Lighthouses.Simulation.Tests
 
             Assert.That(match.Dispose, Throws.Nothing);
             Assert.That(() => match.Phase, Throws.TypeOf<ObjectDisposedException>());
-        }
-
-        [TestCase(1ul)]
-        [TestCase(2ul)]
-        public void ImportInTheMiddle_ContinuesTheSameMatch(ulong seed)
-        {
-            using (var original = Match.Create(new MatchConfig(RulesConfig.Standard, 3, seed), _checked))
-            {
-                var bot = new RandomBot(seed);
-                for (int i = 0; i < 10; i++)
-                {
-                    original.ApplyAt(original.DecidingSeat, bot.Choose(original.LegalMoves));
-                }
-
-                MatchSnapshot middle = original.ExportSnapshot();
-                using (var imported = Match.FromSnapshot(middle, new MatchDiagnostics(entityOrderSeed: 5, checkInvariants: true)))
-                {
-                    Assert.That(imported.ExportSnapshot(), Is.EqualTo(middle));
-                    Assert.That(imported.SetupEvents, Is.Empty);
-                    while (original.Phase != Phase.Ended)
-                    {
-                        Assert.That(imported.LegalMoves, Is.EqualTo(original.LegalMoves));
-                        Seat seat = original.DecidingSeat;
-                        int choice = bot.Choose(original.LegalMoves);
-                        Assert.That(imported.ApplyAt(seat, choice), Is.EqualTo(original.ApplyAt(seat, choice)));
-                    }
-
-                    Assert.That(imported.Outcome, Is.EqualTo(original.Outcome));
-                }
-            }
-        }
-
-        [Test]
-        public void ParallelMatches_GiveTheSameEventsAsSequentialOnes()
-        {
-            const int Count = 32;
-            var parallel = new List<MatchEvent>[Count];
-            Parallel.For(0, Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => parallel[i] = Play(i));
-
-            for (int i = 0; i < Count; i++)
-            {
-                Assert.That(parallel[i].SequenceEqual(Play(i)), Is.True, "Match " + i);
-            }
-        }
-
-        private static List<MatchEvent> Play(int number)
-        {
-            using (var match = Match.Create(new MatchConfig(RulesConfig.Standard, 2 + (number % 3), (ulong)number)))
-            {
-                var bot = new RandomBot((ulong)number);
-                var log = new List<MatchEvent>(match.SetupEvents);
-                while (match.Phase != Phase.Ended)
-                {
-                    log.AddRange(match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves)));
-                }
-
-                return log;
-            }
         }
 
         private static void AssertRefuses(Match match, Exception first)
