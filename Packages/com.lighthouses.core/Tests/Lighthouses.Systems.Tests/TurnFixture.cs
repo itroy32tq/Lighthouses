@@ -51,6 +51,16 @@ namespace Lighthouses.Systems.Tests
         private protected static MatchEvent Drawn(int card, Seat seat) =>
             new MatchEvent.CardMoved(new CardId(card), Zone.Deck, Seat.None, Zone.Hand, seat);
 
+        /// <summary>What a turn that does not end the match writes last.</summary>
+        /// <param name="turn">The number of completed turns, including this one.</param>
+        /// <param name="seat">Whose turn it was.</param>
+        /// <param name="next">Whose turn is next.</param>
+        /// <param name="refill">The cards drawn to fill the hand.</param>
+        private protected static IEnumerable<MatchEvent> EndOfTurn(int turn, Seat seat, Seat next, params int[] refill) =>
+            new MatchEvent[] { new MatchEvent.TurnCompleted(turn) }
+                .Concat(refill.Select(card => Drawn(card, seat)))
+                .Append(new MatchEvent.TurnStarted(next, turn));
+
         private protected static CardId[] Ids(params int[] numbers) => numbers.Select(number => new CardId(number)).ToArray();
     }
 }

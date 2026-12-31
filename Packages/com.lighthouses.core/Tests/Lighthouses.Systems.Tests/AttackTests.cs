@@ -103,9 +103,12 @@ namespace Lighthouses.Systems.Tests
 
             RunLegal(world, Answer(kind));
 
-            Assert.That(Events, Is.EqualTo(new[] { Discarded(answer, Seat1), Drawn(56, Seat1), new MatchEvent.AttackCancelled(_target) }));
-            Assert.That(world.ExportSnapshot().Lighthouses[3].Owner, Is.EqualTo(Seat1));
-            AssertOver(world.ExportSnapshot());
+            Assert.That(Events, Is.EqualTo(new[] { Discarded(answer, Seat1), Drawn(56, Seat1), new MatchEvent.AttackCancelled(_target) }
+                .Concat(EndOfTurn(1, Seat0, Seat1, 32, 0, 1, 2))));
+            MatchSnapshot after = world.ExportSnapshot();
+            Assert.That(after.Lighthouses[3].Owner, Is.EqualTo(Seat1));
+            Assert.That(after.State.CurrentSeat, Is.EqualTo(Seat1));
+            AssertOver(after);
         }
 
         [Test]
@@ -116,7 +119,8 @@ namespace Lighthouses.Systems.Tests
             RunLegal(world, AttackMove(CardKind.Storm));
             RunLegal(world, Move.Pass.Instance);
 
-            Assert.That(Events, Is.EqualTo(new MatchEvent[] { new MatchEvent.LighthouseExtinguished(_target, Seat1) }));
+            Assert.That(Events, Is.EqualTo(new MatchEvent[] { new MatchEvent.LighthouseExtinguished(_target, Seat1) }
+                .Concat(EndOfTurn(1, Seat0, Seat1, 0, 1, 2, 3))));
             Assert.That(CardZones.Hand(world, Seat1), Is.EqualTo(Ids(44)));
 
             // Straight through the system: whose turn is next is not a matter of this test.
@@ -138,7 +142,8 @@ namespace Lighthouses.Systems.Tests
 
             RunLegal(world, Move.Pass.Instance);
 
-            Assert.That(Events, Is.EqualTo(new MatchEvent[] { new MatchEvent.LighthouseCaptured(_target, Seat0, Seat1) }));
+            Assert.That(Events, Is.EqualTo(new MatchEvent[] { new MatchEvent.LighthouseCaptured(_target, Seat0, Seat1) }
+                .Concat(EndOfTurn(1, Seat1, Seat2, 0, 1, 2, 3, 4))));
             AssertOver(world.ExportSnapshot());
         }
 
@@ -149,12 +154,15 @@ namespace Lighthouses.Systems.Tests
 
             RunLegal(world, Answer(CardKind.Storm));
 
-            Assert.That(Events, Has.Count.EqualTo(4));
             Assert.That(Events[0], Is.EqualTo(Discarded(44, Seat1)));
             var shuffled = (MatchEvent.ZoneShuffled)Events[1];
             Assert.That(shuffled.Cards, Is.SupersetOf(Ids(40, 44)));
             Assert.That(Events[2], Is.EqualTo(Drawn(shuffled.Cards.Last().Number, Seat1)));
             Assert.That(Events[3], Is.EqualTo(new MatchEvent.AttackCancelled(_target)));
+
+            // The attacker refills from the same new deck.
+            int[] refill = shuffled.Cards.Reverse().Skip(1).Take(5).Select(card => card.Number).ToArray();
+            Assert.That(Events.Skip(4), Is.EqualTo(EndOfTurn(1, Seat0, Seat1, refill)));
         }
 
         private static void AssertOver(MatchSnapshot snapshot)
