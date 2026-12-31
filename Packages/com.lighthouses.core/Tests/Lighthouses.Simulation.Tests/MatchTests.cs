@@ -33,6 +33,7 @@ namespace Lighthouses.Simulation.Tests
             [nameof(Match.Apply)] = match => match.Apply(_seat0, Move.Pass.Instance),
             [nameof(Match.ApplyAt)] = match => match.ApplyAt(_seat0, 0),
             [nameof(Match.Score)] = match => match.Score(_seat0),
+            [nameof(Match.GetView)] = match => match.GetView(Viewer.Spectator),
             [nameof(Match.ExportSnapshot)] = match => match.ExportSnapshot(),
         };
 
@@ -258,6 +259,7 @@ namespace Lighthouses.Simulation.Tests
             void UnknownOwner(MatchWorld world) => world.World.Add(world.Find(new LighthouseId(0)), new Lit(new Seat(5)));
 
             yield return Read(nameof(Match.ExportSnapshot), world => world.World.Create(new Card(new CardId(0))));
+            yield return Read(nameof(Match.GetView), world => world.World.Create(new Card(new CardId(0))));
             yield return Read(nameof(Match.DecidingSeat), UnknownPhase);
             yield return Read(nameof(Match.LegalIndexOf), UnknownPhase);
             yield return Read(nameof(Match.IsLegal), UnknownPhase);
@@ -293,6 +295,7 @@ namespace Lighthouses.Simulation.Tests
             using (Match match = From(Scenario.ForPlayers(2).Hand(0, Storm)))
             {
                 Assert.That(() => match.Score(new Seat(2)), Throws.ArgumentException);
+                Assert.That(() => match.GetView(Viewer.Player(new Seat(2))), Throws.ArgumentException);
                 Assert.That(() => match.Apply(_seat0, null!), Throws.ArgumentNullException);
                 Assert.That(() => match.LegalIndexOf(_seat0, null!), Throws.ArgumentNullException);
                 Assert.That(match.LegalIndexOf(new Seat(7), new Move.Exchange(new[] { new CardId(999) })), Is.EqualTo(-1));
@@ -359,6 +362,30 @@ namespace Lighthouses.Simulation.Tests
             }
         }
 
+        /// <summary>Compares the views with the full state after every move of a match, by the rules of ADR 0007.</summary>
+        [Test]
+        public void Views_AgreeWithTheState_AndHideTheRest([Values(2, 3, 4)] int playerCount)
+        {
+            using (var match = Match.Create(new MatchConfig(RulesConfig.Standard, playerCount, 11)))
+            {
+                var bot = new RandomBot(11);
+                while (match.Phase != Phase.Ended)
+                {
+                    MatchSnapshot state = match.ExportSnapshot();
+                    for (int number = 0; number < playerCount; number++)
+                    {
+                        AssertHonest(match.GetView(Viewer.Player(new Seat(number))), state, state.Players[number].CellMask);
+                    }
+
+                    AssertHonest(match.GetView(Viewer.Spectator), state, state.PublicKnowledge.CellMask);
+                    Assert.That(match.GetView(Viewer.Omniscient).HiddenCards, Is.Empty);
+                    match.ApplyAt(match.DecidingSeat, bot.Choose(match.LegalMoves.Count));
+                }
+
+                Assert.That(match.GetView(Viewer.Spectator).Outcome, Is.EqualTo(match.Outcome));
+            }
+        }
+
         [Test]
         public void ParallelMatches_GiveTheSameEventsAsSequentialOnes()
         {
@@ -385,6 +412,32 @@ namespace Lighthouses.Simulation.Tests
 
                 return log;
             }
+        }
+
+        private static void AssertHonest(PlayerView view, MatchSnapshot state, uint knownCells)
+        {
+            Assert.That(view.Deck, Is.Empty);
+            for (int number = 0; number < view.PlayerCount; number++)
+            {
+                Assert.That(view.Players[number].Hand.Count, Is.EqualTo(view.Viewer.SeesSecretsOf(new Seat(number)) ? view.Players[number].HandSize : 0));
+            }
+
+            for (int cell = 0; cell < view.Lighthouses.Count; cell++)
+            {
+                bool known = view.Lighthouses[cell].IsLit || (knownCells & (1u << cell)) != 0;
+                Assert.That(view.Lighthouses[cell].Keeper, Is.EqualTo(known ? state.Lighthouses[cell].Keeper : KeeperId.None));
+            }
+
+            // Every card is either seen or listed as hidden, and its true place is among the possible ones.
+            IEnumerable<CardId> seen = view.Players.SelectMany(player => player.Hand).Concat(view.DiscardPile);
+            Assert.That(seen.Concat(view.HiddenCards.Select(hidden => hidden.Card)), Is.EquivalentTo(Enumerable.Range(0, state.Cards.Count).Select(number => new CardId(number))));
+            foreach (HiddenCard hidden in view.HiddenCards)
+            {
+                CardLocation location = state.Cards[hidden.Card.Number].Location;
+                Assert.That(hidden.Places & CardKnowledge.PlaceOf(location.Zone, location.Owner), Is.Not.EqualTo(CardPlaces.Nowhere));
+            }
+
+            Assert.That(view.HiddenCards.Count, Is.EqualTo(view.DeckSize + view.Players.Sum(player => player.HandSize - player.Hand.Count)));
         }
 
         private static void AssertRefuses(Match match, Exception first)

@@ -165,6 +165,15 @@ namespace Lighthouses.Simulation
             return Guard(world => Scoring.Compute(world.Rules, world.PlayerCount, world.ScoringCells()))[seat.Number];
         }
 
+        /// <summary>What this viewer sees and knows now (ADR 0007).</summary>
+        /// <exception cref="ArgumentException">The viewer is a player who is not in the match.</exception>
+        public PlayerView GetView(Viewer viewer)
+        {
+            CheckUsable();
+            PlayerView.CheckViewer(viewer, _world.PlayerCount);
+            return Guard(world => PlayerView.FromSnapshot(world.ExportSnapshot(), viewer));
+        }
+
         /// <summary>The whole state with everything hidden from the players.</summary>
         public MatchSnapshot ExportSnapshot() => Guard(world => world.ExportSnapshot());
 
