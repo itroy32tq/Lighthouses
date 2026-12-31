@@ -100,11 +100,22 @@ namespace Lighthouses.Simulation.Tests
                 throw new InvalidOperationException("The state is impossible: " + string.Join(" ", problems));
             }
 
+            Seat deciding = SpoiledMove.DecidingSeat(state);
+            if (match.DecidingSeat != deciding)
+            {
+                throw new InvalidOperationException("In " + match.Phase + " " + match.DecidingSeat + " decides instead of " + deciding + ".");
+            }
+
             CheckLegalMoves(match);
             CheckSpoiledMoves(match, state);
             foreach (Viewer viewer in _viewers)
             {
                 PlayerView view = match.GetView(viewer);
+                if (view.DecidingSeat != deciding)
+                {
+                    throw new InvalidOperationException("In the view of " + viewer + " " + view.DecidingSeat + " decides instead of " + deciding + ".");
+                }
+
                 if (HiddenInformation.FindLeak(view, state) is string leak)
                 {
                     throw new InvalidOperationException("The view of " + viewer + " is wrong about " + leak + ".");
@@ -121,9 +132,9 @@ namespace Lighthouses.Simulation.Tests
         {
             Seat deciding = match.DecidingSeat;
             IReadOnlyList<Move> moves = match.LegalMoves;
-            if ((match.Phase == Phase.Ended) != (moves.Count == 0) || (match.Phase == Phase.Ended) != deciding.IsNone)
+            if ((match.Phase == Phase.Ended) != (moves.Count == 0))
             {
-                throw new InvalidOperationException("In " + match.Phase + " " + deciding + " decides and has " + moves.Count + " moves.");
+                throw new InvalidOperationException("In " + match.Phase + " there are " + moves.Count + " legal moves.");
             }
 
             for (int i = 0; i < moves.Count; i++)
@@ -152,7 +163,7 @@ namespace Lighthouses.Simulation.Tests
                 return;
             }
 
-            List<SpoiledMove> spoiled = SpoiledMove.In(state, match.DecidingSeat, ref _random);
+            List<SpoiledMove> spoiled = SpoiledMove.In(state, ref _random);
             foreach (SpoiledMove move in spoiled)
             {
                 _coverage.Flaws.Add(move.Flaw);

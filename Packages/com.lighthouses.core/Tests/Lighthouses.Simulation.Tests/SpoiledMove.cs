@@ -26,9 +26,27 @@ namespace Lighthouses.Simulation.Tests
 
         public override string ToString() => Move + " from " + Sender + " with a wrong " + Flaw;
 
-        /// <summary>Every kind of a flaw possible in this state. The random numbers choose the cards and lighthouses.</summary>
-        public static List<SpoiledMove> In(MatchSnapshot state, Seat deciding, ref RandomState random)
+        /// <summary>
+        /// Who must decide by the rules (ADR 0003). Not taken from the match: with a wrong player there, all its members
+        /// would still agree with each other.
+        /// </summary>
+        public static Seat DecidingSeat(MatchSnapshot state)
         {
+            switch (state.State.Phase)
+            {
+                case Phase.Action:
+                    return state.State.CurrentSeat;
+                case Phase.Reaction:
+                    return state.Lighthouses[state.PendingAttack!.Value.Target.Number].Owner;
+                default:
+                    return Seat.None;
+            }
+        }
+
+        /// <summary>Every kind of a flaw possible in this state. The random numbers choose the cards and lighthouses.</summary>
+        public static List<SpoiledMove> In(MatchSnapshot state, ref RandomState random)
+        {
+            Seat deciding = DecidingSeat(state);
             var moves = new List<SpoiledMove>();
             void Add(Flaw flaw, Move move) => moves.Add(new SpoiledMove(flaw, deciding, move));
 
