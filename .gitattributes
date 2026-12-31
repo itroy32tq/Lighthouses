@@ -12,6 +12,9 @@
 *.inputactions text eol=lf
 *.asmdef text eol=lf
 
+# Match logs are compared byte for byte
+*.jsonl text eol=lf
+
 # Shell scripts run on Linux in CI
 *.sh text eol=lf
 

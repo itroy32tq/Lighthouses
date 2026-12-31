@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Lighthouses.Model\Lighthouses.Model.csproj" />
+    <ProjectReference Include="..\Lighthouses.Systems\Lighthouses.Systems.csproj" />
     <ProjectReference Include="..\Lighthouses.Simulation\Lighthouses.Simulation.csproj" />
     <ProjectReference Include="..\Lighthouses.Replay\Lighthouses.Replay.csproj" />
     <ProjectReference Include="..\Lighthouses.Testing\Lighthouses.Testing.csproj" />

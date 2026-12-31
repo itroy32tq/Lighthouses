@@ -3,6 +3,7 @@
     "rootNamespace": "Lighthouses.Replay.Tests",
     "references": [
         "Lighthouses.Model",
+        "Lighthouses.Systems",
         "Lighthouses.Simulation",
         "Lighthouses.Replay",
         "Lighthouses.Testing",
