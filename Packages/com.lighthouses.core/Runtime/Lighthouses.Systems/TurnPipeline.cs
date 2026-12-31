@@ -18,6 +18,10 @@ namespace Lighthouses.Systems
             new DeclareAttackSystem(),
             new ReactionDrawSystem(),
             new ResolveAttackSystem(),
+            new CompleteTurnSystem(),
+            new EndOfMatchSystem(),
+            new RefillSystem(),
+            new AdvanceSeatSystem(),
         });
 
         /// <summary>Leaves the match in a stable state: somebody must decide, or the match has ended.</summary>

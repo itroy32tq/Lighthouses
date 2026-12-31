@@ -140,6 +140,7 @@ namespace Lighthouses.Systems.Tests
             {
                 typeof(PlayCardsSystem), typeof(IgniteSystem), typeof(SpyglassSystem), typeof(ExchangeDrawSystem),
                 typeof(DeclareAttackSystem), typeof(ReactionDrawSystem), typeof(ResolveAttackSystem),
+                typeof(CompleteTurnSystem), typeof(EndOfMatchSystem), typeof(RefillSystem), typeof(AdvanceSeatSystem),
             }));
 
         [Test]
@@ -150,12 +151,12 @@ namespace Lighthouses.Systems.Tests
             RunLegal(world, new Move.Ignite(new LighthouseId(2), Ids(33, 32, 24)));
 
             Assert.That(world.ExportSnapshot().Lighthouses[2].Owner, Is.EqualTo(Seat0));
-            Assert.That(CardZones.Hand(world, Seat0), Is.EqualTo(Ids(40)));
+            Assert.That(CardZones.Hand(world, Seat0), Is.EqualTo(Ids(40, 0, 1, 2, 3)));
             Assert.That(Events, Is.EqualTo(new[]
             {
                 Discarded(24, Seat0), Discarded(32, Seat0), Discarded(33, Seat0),
                 new MatchEvent.LighthouseIgnited(new LighthouseId(2), Seat0, new KeeperId(0)),
-            }));
+            }.Concat(EndOfTurn(1, Seat0, Seat1, 0, 1, 2, 3))));
         }
 
         [Test]
@@ -165,7 +166,7 @@ namespace Lighthouses.Systems.Tests
 
             RunLegal(world, new Move.PlaySpyglass(new CardId(56), new LighthouseId(3), new LighthouseId(8)));
 
-            Assert.That(Events, Is.EqualTo(new[] { Discarded(56, Seat1), Peeked(3, 3), Peeked(8, 8) }));
+            Assert.That(Events, Is.EqualTo(new[] { Discarded(56, Seat1), Peeked(3, 3), Peeked(8, 8) }.Concat(EndOfTurn(1, Seat1, Seat0, 0, 1, 2, 3, 4))));
         }
 
         [Test]
@@ -177,7 +178,7 @@ namespace Lighthouses.Systems.Tests
             RunLegal(world, new Move.Exchange(Ids(49, 1)));
 
             Assert.That(CardZones.Hand(world, Seat0), Is.EqualTo(Ids(0, 48, 40, 52, 32)));
-            Assert.That(Events, Is.EqualTo(new[] { Discarded(1, Seat0), Discarded(49, Seat0), Drawn(52, Seat0), Drawn(32, Seat0) }));
+            Assert.That(Events, Is.EqualTo(new[] { Discarded(1, Seat0), Discarded(49, Seat0), Drawn(52, Seat0), Drawn(32, Seat0) }.Concat(EndOfTurn(1, Seat0, Seat1))));
         }
 
         [Test]
@@ -187,11 +188,11 @@ namespace Lighthouses.Systems.Tests
 
             RunLegal(world, new Move.Exchange(Ids(40, 41, 48)));
 
-            Assert.That(Events, Has.Count.EqualTo(7));
+            Assert.That(Events, Has.Count.EqualTo(9));
             Assert.That(Events.Take(4), Is.EqualTo(new[] { Discarded(40, Seat0), Discarded(41, Seat0), Discarded(48, Seat0), Drawn(52, Seat0) }));
             var shuffled = (MatchEvent.ZoneShuffled)Events[4];
             Assert.That(shuffled.Cards, Is.SupersetOf(Ids(40, 41, 48)));
-            Assert.That(Events.Skip(5), Is.EqualTo(shuffled.Cards.Reverse().Take(2).Select(card => Drawn(card.Number, Seat0))));
+            Assert.That(Events.Skip(5), Is.EqualTo(shuffled.Cards.Reverse().Take(2).Select(card => Drawn(card.Number, Seat0)).Concat(EndOfTurn(1, Seat0, Seat1))));
             Assert.That(CardZones.Pile(world, Zone.DiscardPile), Is.Empty);
         }
 
